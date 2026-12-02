@@ -111,6 +111,16 @@
       border: 1px solid rgba(217,182,109,.35);
       aspect-ratio: 16 / 9;
       overflow: hidden;
+      transition: aspect-ratio .2s ease;
+    }
+    .video-frame.portrait {
+      aspect-ratio: 9 / 16;
+    }
+    .video-frame.landscape {
+      aspect-ratio: 16 / 9;
+    }
+    .video-frame.square {
+      aspect-ratio: 1 / 1;
     }
     video {
       display: block;
@@ -214,5 +224,25 @@
       FINANCE CHRISTMAS SPECIAL 2026
     </footer>
   </div>
+
+  <script>
+    document.querySelectorAll(".video-frame video").forEach(video => {
+      video.addEventListener("loadedmetadata", () => {
+        const frame = video.closest(".video-frame");
+        const width = video.videoWidth;
+        const height = video.videoHeight;
+
+        frame.classList.remove("portrait", "landscape", "square");
+
+        if (height > width) {
+          frame.classList.add("portrait");
+        } else if (width > height) {
+          frame.classList.add("landscape");
+        } else {
+          frame.classList.add("square");
+        }
+      });
+    });
+  </script>
 </body>
 </html>
