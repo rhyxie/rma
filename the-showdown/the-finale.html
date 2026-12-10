@@ -598,6 +598,7 @@ async function saveTeamOrder() {
 }
 
 
+
 async function loadActionPublishStatus() {
   const status = $("actionPublishStatus");
   const buttons = $("actionPublishButtons");
@@ -623,13 +624,13 @@ async function loadActionPublishStatus() {
       ? `
         <button class="secondary"
           onclick="unpublishCategory('action')">
-          UNPUBLISH ACTION
+          UNPUBLISH ACTION RESULT
         </button>
       `
       : `
-        <button
+        <button class="secondary"
           onclick="publishCategory('action')">
-          PUBLISH ACTION
+          PUBLISH ACTION RESULT
         </button>
       `;
 
@@ -638,6 +639,7 @@ async function loadActionPublishStatus() {
       "Unable to check ACTION publication status: " + error.message;
   }
 }
+
 
 
 async function loadActionGames() {
@@ -670,20 +672,13 @@ async function loadActionGames() {
 }
 
 
+
 function renderActionGames() {
   const container = $("actionGameManager");
 
   if (!container) return;
 
   let html = `
-    <div id="actionPublishControls" class="team-card">
-      <h3>ACTION RESULTS PUBLICATION</h3>
-      <div id="actionPublishStatus">
-        Checking publication status...
-      </div>
-      <div id="actionPublishButtons"></div>
-    </div>
-
     <button onclick="addActionGame()">
       + ADD GAME
     </button>
@@ -750,12 +745,24 @@ function renderActionGames() {
     `).join("");
   }
 
+  html += `
+    <div id="actionPublishControls" class="team-card"
+         style="margin-top:20px;">
+      <h3>ACTION RESULTS PUBLICATION</h3>
+      <div id="actionPublishStatus">
+        Checking publication status...
+      </div>
+      <div id="actionPublishButtons"></div>
+    </div>
+  `;
+
   container.innerHTML = html;
 
   actionGames.forEach(game => {
     loadActionGameResults(game.id);
   });
 }
+
 
 
 function updateActionGamePoints(gameId) {
@@ -1280,6 +1287,7 @@ async function unpublishCategory(categoryKey) {
 }
 
 
+
 async function loadFinalePublishStatus() {
   const status = $("finalePublishStatus");
   const buttons = $("finalePublishButtons");
@@ -1305,13 +1313,13 @@ async function loadFinalePublishStatus() {
       ? `
         <button class="secondary"
           onclick="unpublishCategory('finale')">
-          UNPUBLISH FINALE
+          UNPUBLISH FINALE RESULT
         </button>
       `
       : `
-        <button
+        <button class="secondary"
           onclick="publishCategory('finale')">
-          PUBLISH FINALE
+          PUBLISH FINALE RESULT
         </button>
       `;
 
@@ -1320,6 +1328,7 @@ async function loadFinalePublishStatus() {
       "Unable to check FINALE publication status: " + error.message;
   }
 }
+
 
 
 async function loadFinaleStandings() {
