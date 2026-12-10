@@ -657,6 +657,12 @@ function renderActionGames() {
           SAVE GAME RESULTS
         </button>
 
+        <button class="secondary"
+          onclick="deleteActionGame('${game.id}', '${escapeHtml(game.game_name)}')"
+          style="margin-left:8px;">
+          DELETE GAME
+        </button>
+
         <div id="action-game-message-${game.id}"></div>
       </div>
     `).join("");
@@ -861,6 +867,35 @@ async function saveActionGameResults(gameId) {
     message("Unable to save game results: " + error.message);
   }
 }
+
+
+async function deleteActionGame(gameId, gameName) {
+  const confirmed = confirm(
+    `Are you sure you want to delete "${gameName}"?\n\n` +
+    "All saved team placements and game points for this game " +
+    "will also be permanently deleted.\n\n" +
+    "This action cannot be undone."
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const { error } = await db
+      .from("action_games")
+      .delete()
+      .eq("id", gameId);
+
+    if (error) throw error;
+
+    message("ACTION game deleted successfully.");
+
+    await loadActionGames();
+
+  } catch (error) {
+    message("Unable to delete ACTION game: " + error.message);
+  }
+}
+
 
 async function loadAdmin() {
   try {
