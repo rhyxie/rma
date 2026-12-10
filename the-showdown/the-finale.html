@@ -1159,6 +1159,8 @@ async function publishCategory(categoryKey) {
 
     message(`${categoryName} results published successfully.`);
 
+    await loadCategoryResults(categoryKey);
+
   } catch (error) {
     if (status) {
       status.textContent =
