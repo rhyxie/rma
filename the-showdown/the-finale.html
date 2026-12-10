@@ -1079,6 +1079,233 @@ async function saveCategoryResults(categoryKey) {
 }
 
 
+async function loadFinaleOverrideStatus() {
+  const status = $("finaleOverrideStatus");
+  const manager = $("finaleOverrideManager");
+
+  if (!status || !manager) return;
+
+  status.textContent = "Checking judge submissions and FINALE scores...";
+  manager.innerHTML = "";
+
+  try {
+    const [
+      { data: submissions, error: submissionError },
+      { data: roles, error: roleError },
+      { data: rows, error: scoreError }
+    ] = await Promise.all([
+      db.from("finale_judge_submissions")
+        .select("judge_id, status, submitted_at, reopened_at"),
+      db.from("app_user_roles")
+        .select("user_id, role"),
+      db.from("finale_scores")
+        .select("judge_id, team_id, performance_score, creativity_score, impact_score")
+    ]);
+
+    if (submissionError) throw submissionError;
+    if (roleError) throw roleError;
+    if (scoreError) throw scoreError;
+
+    const judgeRoles = ["judge_a", "judge_b"];
+
+    const judgesReady = judgeRoles.every(role => {
+      const judge = (roles || []).find(item => item.role === role);
+      if (!judge) return false;
+
+      const submission = (submissions || []).find(
+        item => item.judge_id === judge.user_id
+      );
+
+      return Boolean(
+        submission &&
+        submission.status === "submitted" &&
+        submission.reopened_at &&
+        submission.submitted_at &&
+        new Date(submission.submitted_at) >
+          new Date(submission.reopened_at)
+      );
+    });
+
+    if (!judgesReady) {
+      status.textContent =
+        "OVERRIDE LOCKED — Both judges must be reopened and resubmit their scores before an override is allowed.";
+      return;
+    }
+
+    const roleMap = Object.fromEntries(
+      (roles || []).map(item => [item.user_id, item.role])
+    );
+
+    const teamScores = {};
+
+    (rows || []).forEach(row => {
+      const role = roleMap[row.judge_id];
+
+      if (!judgeRoles.includes(role)) return;
+
+      if (!teamScores[row.team_id]) {
+        teamScores[row.team_id] = {};
+      }
+
+      teamScores[row.team_id][role] =
+        Number(row.performance_score) +
+        Number(row.creativity_score) +
+        Number(row.impact_score);
+    });
+
+    if (!teams || teams.length !== 4) {
+      throw new Error("The four teams could not be loaded.");
+    }
+
+    const averages = [];
+
+    for (const team of teams) {
+      const scores = teamScores[team.id];
+
+      if (
+        !scores ||
+        scores.judge_a === undefined ||
+        scores.judge_b === undefined
+      ) {
+        status.textContent =
+          "OVERRIDE LOCKED — Complete scores from both judges for all four teams are required.";
+        return;
+      }
+
+      averages.push({
+        team_id: team.id,
+        average: (scores.judge_a + scores.judge_b) / 2
+      });
+    }
+
+    const tiedGroups = Object.values(
+      averages.reduce((groups, item) => {
+        const key = String(item.average);
+        groups[key] = groups[key] || [];
+        groups[key].push(item);
+        return groups;
+      }, {})
+    ).filter(group => group.length > 1);
+
+    if (!tiedGroups.length) {
+      status.textContent =
+        "NO REMAINING TIE — The revised judge scores now produce a clear ranking. Manual override is unavailable.";
+      return;
+    }
+
+    status.textContent =
+      "TIE CONFIRMED — Both judges have resubmitted, and a tie remains. Admin may assign the final ranking.";
+
+    manager.innerHTML = `
+      <p><strong>MANUAL RANKING OVERRIDE</strong></p>
+      <p class="notice">
+        Assign a unique placement to every team.
+        Original judge scores will remain unchanged.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>TEAM</th>
+              <th>FINAL PLACEMENT</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${teams.map(team => `
+              <tr>
+                <td>${escapeHtml(team.team_name)}</td>
+                <td>
+                  <select id="finale-override-${team.id}">
+                    <option value="">Select</option>
+                    <option value="1">1st</option>
+                    <option value="2">2nd</option>
+                    <option value="3">3rd</option>
+                    <option value="4">4th</option>
+                  </select>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+
+      <label for="finaleOverrideReason">
+        REASON FOR MANUAL RANKING
+      </label>
+      <textarea
+        id="finaleOverrideReason"
+        rows="3"
+        placeholder="Explain the reason for the final ranking..."
+        style="width:100%; margin-top:8px;"
+      ></textarea>
+
+      <button onclick="saveFinaleRankingOverride()">
+        SAVE FINAL FINALE RANKING
+      </button>
+    `;
+
+  } catch (error) {
+    status.textContent =
+      "Unable to check override eligibility: " + error.message;
+  }
+}
+
+
+async function saveFinaleRankingOverride() {
+  const reason = $("finaleOverrideReason")?.value.trim();
+
+  if (!reason) {
+    message("Please provide a reason for the manual ranking.");
+    return;
+  }
+
+  const placements = teams.map(team => {
+    const field = $("finale-override-" + team.id);
+    return field ? Number(field.value) : 0;
+  });
+
+  if (placements.some(value => !value || value < 1 || value > 4)) {
+    message("Please assign a placement to all four teams.");
+    return;
+  }
+
+  if (new Set(placements).size !== 4) {
+    message("Each team must have a unique placement from 1st to 4th.");
+    return;
+  }
+
+  const confirmed = confirm(
+    "Save this manual FINALE ranking?\n\n" +
+    "This will become the official FINALE ranking."
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const teamIds = teams.map(team => team.id);
+
+    const { error } = await db.rpc(
+      "admin_save_finale_ranking_override",
+      {
+        p_team_ids: teamIds,
+        p_placements: placements,
+        p_reason: reason
+      }
+    );
+
+    if (error) throw error;
+
+    message("Manual FINALE ranking saved successfully.");
+
+    await loadFinaleOverrideStatus();
+
+  } catch (error) {
+    message("Unable to save FINALE ranking: " + error.message);
+  }
+}
+
+
 async function loadAdmin() {
   try {
     const [
@@ -1263,15 +1490,37 @@ adminTeamOrder = [...orderedTeams];
 
     html += `</tbody></table></div>`;
 
+
+    html += `
+      <div class="section-box" style="margin-top:20px;">
+        <h3>FINALE — ADMIN RANKING OVERRIDE</h3>
+
+        <p class="notice">
+          Use this function only if both judges have resubmitted
+          and a tie still remains. Admin may then assign the
+          official FINALE ranking.
+        </p>
+
+        <div id="finaleOverrideStatus" class="status">
+          Checking FINALE ranking and judge submissions...
+        </div>
+
+        <div id="finaleOverrideManager">
+          Loading override controls...
+        </div>
+      </div>
+    `;
+
+
     html += `</div>`;
 
     await loadTeams();
     $("adminContent").innerHTML = html;
 
     await loadActionGames();
-
     await loadCategoryResults("lights");
     await loadCategoryResults("camera");
+    await loadFinaleOverrideStatus();
 
   } catch (error) {
     $("adminContent").textContent =
