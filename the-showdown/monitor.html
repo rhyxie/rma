@@ -262,7 +262,6 @@
 
     <section class="section-heading">
       <h2>CURRENT STANDINGS</h2>
-      <p>CHAMPIONSHIP SCOREBOARD</p>
     </section>
 
     <div class="category-status" id="categoryStatus"></div>
@@ -389,7 +388,7 @@
       rows.map(team => `
         <tr>
           <td class="rank">${team.rank}</td>
-          <td class="team">${team.team}</td>
+          <td class="team">Team ${team.team}</td>
           ${CATEGORIES.map(category =>
             `<td>${team[category]}</td>`
           ).join("")}
