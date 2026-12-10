@@ -125,9 +125,12 @@
         Creativity & Originality: 30 points ·
         Overall Impact & Entertainment: 30 points
       </div>
-      <div id="submissionStatus" class="status">Loading your scoring sheet…</div>
       <div id="scoreCards"></div>
+
       <button id="saveButton" onclick="saveScores()">SAVE SCORES</button>
+
+      <div id="submissionStatus" class="status">Loading your scoring sheet…</div>
+
       <button id="submitButton" onclick="submitScores()">SUBMIT FINAL SCORES</button>
       <p class="notice">Submitting locks your scores. Only the administrator can reopen your submission.</p>
     </section>
@@ -470,29 +473,58 @@ function updateTotals() {
     }
   }
 
-  async function saveScores() {
+async function saveScores() {
   if (isSubmitted) {
-    throw new Error("Your scores are already locked.");
+    message("Your scores are already locked.");
+    return false;
   }
 
-  const formScores = readFormScores();
+  const button = $("saveButton");
+  const status = $("submissionStatus");
 
-  const rows = teams.map(team => ({
-    judge_id: currentUser.id,
-    team_id: teamKey(team),
-    ...formScores[teamKey(team)]
-  }));
-
-  const { error } = await db
-    .from("finale_scores")
-    .upsert(rows, { onConflict: "judge_id,team_id" });
-
-  if (error) {
-    throw error;
+  if (button) {
+    button.disabled = true;
+    button.textContent = "SAVING...";
   }
 
-  scores = formScores;
-  message("Scores saved successfully. You may still edit them before submission.");
+  try {
+    const formScores = readFormScores();
+
+    const rows = teams.map(team => ({
+      judge_id: currentUser.id,
+      team_id: teamKey(team),
+      ...formScores[teamKey(team)]
+    }));
+
+    const { error } = await db
+      .from("finale_scores")
+      .upsert(rows, { onConflict: "judge_id,team_id" });
+
+    if (error) throw error;
+
+    scores = formScores;
+
+    if (status) {
+      status.textContent =
+        "SCORES SAVED SUCCESSFULLY — You may still edit them before submission.";
+    }
+
+    return true;
+
+  } catch (error) {
+    if (status) {
+      status.textContent =
+        "UNABLE TO SAVE SCORES — " + error.message;
+    }
+
+    return false;
+
+  } finally {
+    if (button) {
+      button.disabled = isSubmitted;
+      button.textContent = "SAVE SCORES";
+    }
+  }
 }
 
 async function submitScores() {
@@ -509,7 +541,10 @@ async function submitScores() {
   button.textContent = "SUBMITTING...";
 
   try {
-    await saveScores();
+    const saved = await saveScores();
+    if (!saved) {
+      throw new Error("Please resolve the save error before submitting.");
+    }
 
     const { error } = await db.rpc("submit_my_finale_scores");
     if (error) throw error;
