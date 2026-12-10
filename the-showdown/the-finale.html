@@ -83,6 +83,10 @@
     <input id="password" type="password" autocomplete="current-password" placeholder="Enter password">
     <button id="loginButton" onclick="login()">SIGN IN</button>
     <p id="loginMessage" class="notice" aria-live="polite"></p>
+  <hr style="border-color:#765b39; margin:24px 0;">
+<button class="secondary" onclick="viewPublicResults()">
+  VIEW PUBLISHED RESULTS
+</button>
   </section>
 
   <section id="appPanel" class="hidden">
@@ -390,104 +394,214 @@
   }
 
   async function saveScores() {
-    try {
-      if (isSubmitted) throw new Error("Your scores are already locked.");
-      const formScores = readFormScores();
-
-      const rows = teams.map(team => ({
-        judge_id: currentUser.id,
-        team_id: teamKey(team),
-        ...formScores[teamKey(team)]
-      }));
-
-      const { error } = await db
-        .from("finale_scores")
-        .upsert(rows, { onConflict: "judge_id,team_id" });
-
-      if (error) throw error;
-      message("Scores saved successfully. You may still edit them before submission.");
-    } catch (error) {
-      message(error.message);
-    }
+  if (isSubmitted) {
+    throw new Error("Your scores are already locked.");
   }
+
+  const formScores = readFormScores();
+
+  const rows = teams.map(team => ({
+    judge_id: currentUser.id,
+    team_id: teamKey(team),
+    ...formScores[teamKey(team)]
+  }));
+
+  const { error } = await db
+    .from("finale_scores")
+    .upsert(rows, { onConflict: "judge_id,team_id" });
+
+  if (error) {
+    throw error;
+  }
+
+  scores = formScores;
+  message("Scores saved successfully. You may still edit them before submission.");
+}
 
   async function submitScores() {
-    if (isSubmitted) return;
+  if (isSubmitted) return;
 
-    const confirmed = confirm(
-      "Submit your final scores for all four teams? Once submitted, your scores will be locked."
-    );
-    if (!confirmed) return;
+  const confirmed = confirm(
+    "Submit your final scores for all four teams? Once submitted, your scores will be locked."
+  );
 
-    try {
-      await saveScores();
+  if (!confirmed) return;
 
-      const { error } = await db.rpc("submit_my_finale_scores");
-      if (error) throw error;
+  const button = $("submitButton");
+  button.disabled = true;
+  button.textContent = "SUBMITTING...";
 
-      message("Your scores have been submitted and locked.");
-      await loadJudgeSheet();
-    } catch (error) {
-      message("Submission was not completed: " + error.message);
-    }
+  try {
+    await saveScores();
+
+    const { error } = await db.rpc("submit_my_finale_scores");
+    if (error) throw error;
+
+    isSubmitted = true;
+    message("Your scores have been submitted and locked.");
+    await loadJudgeSheet();
+
+  } catch (error) {
+    message("Submission was not completed: " + error.message);
+    button.disabled = false;
+    button.textContent = "SUBMIT FINAL SCORES";
   }
+}
 
-  async function loadAdmin() {
-    try {
-      const [{ data: judges, error: judgeError },
-             { data: rows, error: scoreError },
-             { data: teamRows, error: teamError }] = await Promise.all([
-        db.from("finale_judge_submissions").select("*"),
-        db.from("finale_scores").select("*"),
-        db.from("teams").select("*")
-      ]);
+async function loadAdmin() {
+  try {
+    const [
+      { data: submissions, error: submissionError },
+      { data: rows, error: scoreError },
+      { data: teamRows, error: teamError },
+      { data: roles, error: roleError }
+    ] = await Promise.all([
+      db.from("finale_judge_submissions").select("*"),
+      db.from("finale_scores").select("*"),
+      db.from("teams").select("*"),
+      db.from("app_user_roles").select("user_id, role")
+    ]);
 
-      if (judgeError) throw judgeError;
-      if (scoreError) throw scoreError;
-      if (teamError) throw teamError;
+    if (submissionError) throw submissionError;
+    if (scoreError) throw scoreError;
+    if (teamError) throw teamError;
+    if (roleError) throw roleError;
 
-      const teamMap = Object.fromEntries(
-        (teamRows || []).map(team => [team.id, teamName(team)])
-      );
+    const teamMap = Object.fromEntries(
+      (teamRows || []).map(team => [team.id, teamName(team)])
+    );
 
-      let html = `<div class="table-wrap"><table>
-        <thead><tr><th>JUDGE</th><th>TEAM</th><th>PERFORMANCE</th>
-        <th>CREATIVITY</th><th>IMPACT</th><th>TOTAL</th></tr></thead><tbody>`;
+    const roleMap = Object.fromEntries(
+      (roles || []).map(user => [user.user_id, user.role])
+    );
 
-      (rows || []).forEach(row => {
-        const total = Number(row.performance_score) +
-          Number(row.creativity_score) + Number(row.impact_score);
-        html += `<tr>
-          <td>${row.judge_id}</td>
-          <td>${escapeHtml(teamMap[row.team_id] || row.team_id)}</td>
+    let html = `
+      <h3>JUDGE SUBMISSION STATUS</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>JUDGE</th>
+              <th>STATUS</th>
+              <th>SUBMITTED</th>
+              <th>ADMIN ACTION</th>
+            </tr>
+          </thead>
+          <tbody>
+    `;
+
+    ["judge_a", "judge_b"].forEach(role => {
+      const judge = (roles || []).find(user => user.role === role);
+      const submission = judge
+        ? (submissions || []).find(item => item.judge_id === judge.user_id)
+        : null;
+
+      const label = role === "judge_a" ? "JUDGE A" : "JUDGE B";
+      const status = submission?.status || "Not submitted";
+
+      html += `
+        <tr>
+          <td>${label}</td>
+          <td>${escapeHtml(status.toUpperCase())}</td>
+          <td>${submission?.submitted_at
+            ? escapeHtml(new Date(submission.submitted_at).toLocaleString())
+            : "—"}</td>
+          <td>
+            ${submission?.status === "submitted"
+              ? `<button class="secondary"
+                   onclick="reopenSubmission('${judge.user_id}', '${label}')">
+                   REOPEN
+                 </button>`
+              : "—"}
+          </td>
+        </tr>
+      `;
+    });
+
+    html += `
+          </tbody>
+        </table>
+      </div>
+      <h3>INDIVIDUAL FINALE SCORES</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>JUDGE</th>
+              <th>TEAM</th>
+              <th>PERFORMANCE</th>
+              <th>CREATIVITY</th>
+              <th>IMPACT</th>
+              <th>TOTAL</th>
+            </tr>
+          </thead>
+          <tbody>
+    `;
+
+    (rows || []).forEach(row => {
+      const role = roleMap[row.judge_id];
+      const label = role === "judge_a" ? "JUDGE A"
+        : role === "judge_b" ? "JUDGE B" : "UNKNOWN";
+
+      const total = Number(row.performance_score) +
+        Number(row.creativity_score) + Number(row.impact_score);
+
+      html += `
+        <tr>
+          <td>${label}</td>
+          <td>${escapeHtml(teamMap[row.team_id] || "Unknown team")}</td>
           <td>${row.performance_score}</td>
           <td>${row.creativity_score}</td>
           <td>${row.impact_score}</td>
           <td>${total}</td>
-        </tr>`;
-      });
+        </tr>
+      `;
+    });
 
-      html += "</tbody></table></div><h3>SUBMISSION STATUS</h3>";
+    html += `</tbody></table></div>`;
 
-      ["judge_a", "judge_b"].forEach(role => {
-        const label = role === "judge_a" ? "JUDGE A" : "JUDGE B";
-        html += `<p>${label}: Review the submission status in Supabase.`;
-        const submission = (judges || []).find(
-          item => item.judge_id
-        );
-        html += `</p>`;
-      });
+    $("adminContent").innerHTML = html;
 
-      $("adminContent").innerHTML = html;
-      $("adminContent").insertAdjacentHTML(
-        "beforeend",
-        `<p class="notice">For now, use the Supabase dashboard to identify judge accounts and reopen submissions. We'll add the admin controls after verifying this first connection.</p>`
-      );
-    } catch (error) {
-      $("adminContent").textContent =
-        "Unable to load admin records: " + error.message;
-    }
+  } catch (error) {
+    $("adminContent").textContent =
+      "Unable to load admin records: " + error.message;
   }
+}
+
+async function reopenSubmission(judgeId, judgeLabel) {
+  const confirmed = confirm(
+    "Reopen " + judgeLabel + "'s FINALE submission? This will unlock their scores for editing."
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const { error } = await db.rpc(
+      "admin_reopen_finale_submission",
+      { p_judge_id: judgeId }
+    );
+
+    if (error) throw error;
+
+    message(judgeLabel + "'s submission has been reopened.");
+    await loadAdmin();
+
+  } catch (error) {
+    message("Unable to reopen submission: " + error.message);
+  }
+}
+
+async function viewPublicResults() {
+  $("loginPanel").classList.add("hidden");
+  $("appPanel").classList.remove("hidden");
+  $("judgePanel").classList.add("hidden");
+  $("adminPanel").classList.add("hidden");
+  $("publicPanel").classList.remove("hidden");
+
+  $("welcome").textContent = "PUBLIC VIEWER";
+
+  await loadPublicResults();
+}
 
   async function loadPublicResults() {
     const { data, error } = await db
