@@ -982,6 +982,7 @@ async function saveActionGameResults(gameId) {
     message("ACTION game results saved successfully.");
 
     await loadActionStandings();
+    await loadActionPublishStatus();
 
   } catch (error) {
     message("Unable to save game results: " + error.message);
