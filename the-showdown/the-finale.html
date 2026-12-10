@@ -495,7 +495,7 @@ function updateTotals() {
   message("Scores saved successfully. You may still edit them before submission.");
 }
 
-  async function submitScores() {
+async function submitScores() {
   if (isSubmitted) return;
 
   const confirmed = confirm(
@@ -515,13 +515,21 @@ function updateTotals() {
     if (error) throw error;
 
     isSubmitted = true;
+
     message("Your scores have been submitted and locked.");
+
     await loadJudgeSheet();
 
   } catch (error) {
     message("Submission was not completed: " + error.message);
-    button.disabled = false;
-    button.textContent = "SUBMIT FINAL SCORES";
+
+  } finally {
+    if (button) {
+      button.disabled = isSubmitted;
+      button.textContent = isSubmitted
+        ? "SCORES SUBMITTED"
+        : "SUBMIT FINAL SCORES";
+    }
   }
 }
 
