@@ -606,37 +606,79 @@ async function loadActionPublishStatus() {
   if (!status || !buttons) return;
 
   try {
-    const { data, error } = await db
-      .from("published_results")
-      .select("is_published")
-      .eq("result_key", "action")
-      .maybeSingle();
+    const [publishResult, standingsResult] = await Promise.all([
+      db
+        .from("published_results")
+        .select("is_published")
+        .eq("result_key", "action")
+        .maybeSingle(),
 
-    if (error) throw error;
+      db
+        .from("action_team_standings")
+        .select(
+          "team_id, total_games, games_played, action_rank, action_championship_points"
+        )
+    ]);
 
-    const isPublished = data?.is_published === true;
+    if (publishResult.error) throw publishResult.error;
+    if (standingsResult.error) throw standingsResult.error;
 
-    status.textContent = isPublished
-      ? "PUBLISHED — Visible on public standings"
-      : "NOT PUBLISHED — Hidden from public standings";
+    const isPublished =
+      publishResult.data?.is_published === true;
 
-    buttons.innerHTML = isPublished
-      ? `
+    const standings = standingsResult.data || [];
+
+    const totalGames = standings[0]?.total_games || 0;
+
+    const isReady =
+      standings.length === 4 &&
+      totalGames > 0 &&
+      standings.every(team =>
+        team.games_played === totalGames &&
+        team.action_rank !== null &&
+        team.action_championship_points !== null
+      );
+
+    if (isPublished) {
+      status.textContent =
+        "PUBLISHED — Visible on public standings";
+
+      buttons.innerHTML = `
         <button class="secondary"
           onclick="unpublishCategory('action')">
           UNPUBLISH ACTION RESULT
         </button>
-      `
-      : `
+      `;
+
+    } else if (isReady) {
+      status.textContent =
+        "READY — All ACTION games have complete results.";
+
+      buttons.innerHTML = `
         <button class="secondary"
           onclick="publishCategory('action')">
           PUBLISH ACTION RESULT
         </button>
       `;
 
+    } else {
+      status.textContent = totalGames === 0
+        ? "NOT READY — No ACTION games have been created."
+        : "NOT READY — Complete all four team results for every ACTION game before publishing.";
+
+      buttons.innerHTML = `
+        <button class="secondary" disabled>
+          ACTION SCORES INCOMPLETE
+        </button>
+      `;
+    }
+
   } catch (error) {
     status.textContent =
-      "Unable to check ACTION publication status: " + error.message;
+      "Unable to check ACTION publication status: " +
+      error.message;
+
+    buttons.innerHTML = "";
   }
 }
 
@@ -1327,37 +1369,77 @@ async function loadFinalePublishStatus() {
   if (!status || !buttons) return;
 
   try {
-    const { data, error } = await db
-      .from("published_results")
-      .select("is_published")
-      .eq("result_key", "finale")
-      .maybeSingle();
+    const [publishResult, standingsResult] = await Promise.all([
+      db
+        .from("published_results")
+        .select("is_published")
+        .eq("result_key", "finale")
+        .maybeSingle(),
 
-    if (error) throw error;
+      db
+        .from("finale_team_standings")
+        .select(
+          "team_id, final_placement, finale_championship_points, is_finalized, tie_pending"
+        )
+    ]);
 
-    const isPublished = data?.is_published === true;
+    if (publishResult.error) throw publishResult.error;
+    if (standingsResult.error) throw standingsResult.error;
 
-    status.textContent = isPublished
-      ? "PUBLISHED — Visible on public standings"
-      : "NOT PUBLISHED — Hidden from public standings";
+    const isPublished =
+      publishResult.data?.is_published === true;
 
-    buttons.innerHTML = isPublished
-      ? `
+    const standings = standingsResult.data || [];
+
+    const isReady =
+      standings.length === 4 &&
+      standings.every(team =>
+        team.is_finalized === true &&
+        team.final_placement !== null &&
+        team.finale_championship_points !== null &&
+        team.tie_pending === false
+      ) &&
+      new Set(standings.map(team => team.final_placement)).size === 4;
+
+    if (isPublished) {
+      status.textContent =
+        "PUBLISHED — Visible on public standings";
+
+      buttons.innerHTML = `
         <button class="secondary"
           onclick="unpublishCategory('finale')">
           UNPUBLISH FINALE RESULT
         </button>
-      `
-      : `
+      `;
+
+    } else if (isReady) {
+      status.textContent =
+        "READY — Both judges' scores and final rankings are complete.";
+
+      buttons.innerHTML = `
         <button class="secondary"
           onclick="publishCategory('finale')">
           PUBLISH FINALE RESULT
         </button>
       `;
 
+    } else {
+      status.textContent =
+        "NOT READY — Both judges must submit complete scores and all four teams must have finalized rankings before publishing.";
+
+      buttons.innerHTML = `
+        <button class="secondary" disabled>
+          FINALE SCORES INCOMPLETE
+        </button>
+      `;
+    }
+
   } catch (error) {
     status.textContent =
-      "Unable to check FINALE publication status: " + error.message;
+      "Unable to check FINALE publication status: " +
+      error.message;
+
+    buttons.innerHTML = "";
   }
 }
 
