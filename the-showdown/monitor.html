@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>THE SHOWDOWN | Current Standings</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root {
+      --gold: #c9a45c;
+      --gold-light: #f0d99b;
+      --burgundy: #4b0718;
+      --burgundy-dark: #26030d;
+      --cream: #f8f0df;
+      --muted: #c9bcae;
+      --green: #78c69a;
+      --red: #e49a9a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 32px;
+      color: var(--cream);
+      background:
+        radial-gradient(ellipse at top, #681329 0%, var(--burgundy-dark) 72%);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .monitor {
+      width: 100%;
+      max-width: 1600px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      padding: 12px 10px 28px;
+      border-bottom: 1px solid rgba(201, 164, 92, .45);
+      margin-bottom: 28px;
+    }
+
+    .eyebrow {
+      color: var(--gold);
+      letter-spacing: 5px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    h1 {
+      color: var(--gold-light);
+      font-family: Georgia, serif;
+      font-size: clamp(38px, 6vw, 76px);
+      letter-spacing: 5px;
+      margin: 12px 0;
+    }
+
+    .event-name {
+      color: var(--cream);
+      font-size: clamp(13px, 2vw, 20px);
+      letter-spacing: 4px;
+      font-weight: 700;
+    }
+
+    .section-heading {
+      text-align: center;
+      margin: 28px 0 20px;
+    }
+
+    .section-heading h2 {
+      color: var(--gold-light);
+      font-family: Georgia, serif;
+      font-size: clamp(25px, 4vw, 42px);
+      letter-spacing: 3px;
+      margin: 0 0 8px;
+    }
+
+    .section-heading p {
+      color: var(--muted);
+      font-size: 13px;
+      letter-spacing: 2px;
+      margin: 0;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid rgba(201, 164, 92, .55);
+      background: rgba(20, 0, 7, .45);
+      box-shadow: 0 15px 45px rgba(0, 0, 0, .25);
+    }
+
+    table {
+      width: 100%;
+      min-width: 850px;
+      border-collapse: collapse;
+      text-align: center;
+    }
+
+    th {
+      padding: 19px 12px;
+      color: var(--gold-light);
+      background: rgba(201, 164, 92, .13);
+      font-size: 13px;
+      letter-spacing: 1.5px;
+      border-bottom: 1px solid rgba(201, 164, 92, .45);
+    }
+
+    td {
+      padding: 21px 12px;
+      font-size: 19px;
+      font-weight: 700;
+      border-bottom: 1px solid rgba(255, 255, 255, .09);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    td.team {
+      text-align: left;
+      color: var(--gold-light);
+      letter-spacing: 1px;
+      font-size: 21px;
+    }
+
+    td.rank {
+      color: var(--gold);
+      font-family: Georgia, serif;
+      font-size: 25px;
+    }
+
+    td.total {
+      color: var(--gold-light);
+      font-size: 25px;
+    }
+
+    .awaiting {
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 1px;
+      font-weight: 400;
+      display: block;
+      margin-top: 5px;
+    }
+
+    .category-status {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin: 22px 0;
+    }
+
+    .status-item {
+      border: 1px solid rgba(201, 164, 92, .4);
+      padding: 10px 15px;
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 1px;
+    }
+
+    .status-item.published {
+      color: var(--green);
+      border-color: rgba(120, 198, 154, .55);
+    }
+
+    .status-item.waiting {
+      color: var(--gold-light);
+    }
+
+    .winner {
+      display: none;
+      text-align: center;
+      margin: 42px 0 20px;
+      padding: 35px 12px;
+      border-top: 1px solid var(--gold);
+      border-bottom: 1px solid var(--gold);
+    }
+
+    .winner h2 {
+      color: var(--gold);
+      font-family: Georgia, serif;
+      letter-spacing: 4px;
+      font-size: clamp(24px, 4vw, 42px);
+      margin: 0 0 20px;
+    }
+
+    .winner-name {
+      color: var(--gold-light);
+      font-family: Georgia, serif;
+      font-size: clamp(35px, 8vw, 110px);
+      font-weight: 700;
+      white-space: nowrap;
+      letter-spacing: 1px;
+    }
+
+    .winner-name .team-word {
+      font-size: .55em;
+    }
+
+    .footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 2px;
+      margin-top: 35px;
+    }
+
+    #loadStatus {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      margin: 18px 0;
+    }
+
+    #loadStatus.error {
+      color: var(--red);
+    }
+
+    @media (max-width: 700px) {
+      body {
+        padding: 16px 10px;
+      }
+
+      header {
+        padding-bottom: 20px;
+      }
+
+      .eyebrow {
+        letter-spacing: 3px;
+      }
+
+      .event-name {
+        letter-spacing: 2px;
+      }
+
+      td {
+        padding: 15px 9px;
+      }
+
+      .winner-name {
+        font-size: clamp(30px, 8vw, 55px);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="monitor">
+
+    <header>
+      <div class="eyebrow">ONE STAGE. FOUR TEAMS.</div>
+      <h1>THE SHOWDOWN</h1>
+      <div class="event-name">FINANCE CHRISTMAS SPECIAL 2026</div>
+    </header>
+
+    <section class="section-heading">
+      <h2>CURRENT STANDINGS</h2>
+      <p>CHAMPIONSHIP SCOREBOARD</p>
+    </section>
+
+    <div class="category-status" id="categoryStatus"></div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>RANK</th>
+            <th style="text-align:left">TEAM</th>
+            <th>LIGHTS</th>
+            <th>CAMERA</th>
+            <th>ACTION</th>
+            <th>FINALE</th>
+            <th>TOTAL</th>
+          </tr>
+        </thead>
+        <tbody id="standingsBody">
+          <tr>
+            <td colspan="7">Loading current standings...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div id="winnerAnnouncement" class="winner">
+      <h2>CONGRATULATIONS, CHAMPIONS!</h2>
+      <div id="winnerName" class="winner-name"></div>
+    </div>
+
+    <div id="loadStatus">Connecting to the results server...</div>
+
+    <footer class="footer">
+      THE SHOWDOWN 2026 · CURRENT STANDINGS
+    </footer>
+
+  </main>
+
+<script>
+  // STEP 1: Supabase connection
+  const SUPABASE_URL = "https://ptzvvfitntgrgjoknfpr.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_O3rTllvmHFXQY4AuyATpAg_KQ_mOSah";
+
+  const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY
+  );
+
+  const CATEGORIES = ["lights", "camera", "action", "finale"];
+
+  const TEAMS = [
+    "ROYALS",
+    "SUPERSTARS",
+    "ICONS",
+    "LEGENDS"
+  ];
+
+  const POINTS_BY_PLACE = {
+    1: 100,
+    2: 75,
+    3: 50,
+    4: 25
+  };
+
+  function emptyStandings() {
+    const result = {};
+
+    TEAMS.forEach(team => {
+      result[team] = {
+        lights: 0,
+        camera: 0,
+        action: 0,
+        finale: 0,
+        total: 0,
+        firstPlaces: 0
+      };
+    });
+
+    return result;
+  }
+
+  function renderCategoryStatus(published) {
+    const container = document.getElementById("categoryStatus");
+
+    container.innerHTML = CATEGORIES.map(category => {
+      const isPublished = published.has(category);
+
+      return `
+        <div class="status-item ${isPublished ? "published" : "waiting"}">
+          ${category.toUpperCase()}:
+          ${isPublished ? "PUBLISHED" : "AWAITING SCORES"}
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderStandings(standings) {
+    const rows = Object.entries(standings)
+      .map(([team, scores]) => ({
+        team,
+        ...scores
+      }))
+      .sort((a, b) =>
+        b.total - a.total ||
+        b.firstPlaces - a.firstPlaces ||
+        a.team.localeCompare(b.team)
+      );
+
+    let previousKey = null;
+    let previousRank = 0;
+
+    rows.forEach((team, index) => {
+      const currentKey = `${team.total}|${team.firstPlaces}`;
+
+      if (currentKey !== previousKey) {
+        previousRank = index + 1;
+        previousKey = currentKey;
+      }
+
+      team.rank = previousRank;
+    });
+
+    document.getElementById("standingsBody").innerHTML =
+      rows.map(team => `
+        <tr>
+          <td class="rank">${team.rank}</td>
+          <td class="team">${team.team}</td>
+          ${CATEGORIES.map(category =>
+            `<td>${team[category]}</td>`
+          ).join("")}
+          <td class="total">${team.total}</td>
+        </tr>
+      `).join("");
+  }
+
+  function renderWinnerIfFinal(published, standings, snapshots) {
+    const winnerBox = document.getElementById("winnerAnnouncement");
+    const winnerName = document.getElementById("winnerName");
+
+    winnerBox.style.display = "none";
+    winnerName.textContent = "";
+
+    if (!CATEGORIES.every(category => published.has(category))) {
+      return;
+    }
+
+    const finaleTeams = snapshots.finale?.teams || [];
+
+    const placements = finaleTeams.map(team => Number(team.placement));
+    const validFinale =
+      finaleTeams.length === 4 &&
+      new Set(placements).size === 4 &&
+      placements.every(place => place >= 1 && place <= 4);
+
+    if (!validFinale) {
+      return;
+    }
+
+    const rankedTeams = Object.entries(standings)
+      .map(([team, scores]) => ({ team, ...scores }))
+      .sort((a, b) =>
+        b.total - a.total ||
+        b.firstPlaces - a.firstPlaces ||
+        a.team.localeCompare(b.team)
+      );
+
+    if (!rankedTeams.length) return;
+
+    winnerName.innerHTML =
+      `<span class="team-word">Team</span> ${rankedTeams[0].team}`;
+
+    winnerBox.style.display = "block";
+  }
+
+  async function loadPublicStandings() {
+    const status = document.getElementById("loadStatus");
+
+    try {
+      const { data, error } = await db
+        .from("published_results")
+        .select("result_key, result_data, published_at")
+        .eq("is_published", true);
+
+      if (error) throw error;
+
+      const standings = emptyStandings();
+      const published = new Set();
+      const snapshots = {};
+
+      (data || []).forEach(record => {
+        const category = record.result_key;
+
+        if (!CATEGORIES.includes(category)) return;
+
+        const teams = record.result_data?.teams;
+
+        if (!Array.isArray(teams)) return;
+
+        snapshots[category] = record.result_data;
+        published.add(category);
+
+        teams.forEach(result => {
+          const team = String(result.team_name || "").toUpperCase();
+
+          if (!standings[team]) return;
+
+          const points = Number(
+            result.points ?? POINTS_BY_PLACE[result.placement] ?? 0
+          );
+
+          standings[team][category] = points;
+
+          if (Number(result.placement) === 1) {
+            standings[team].firstPlaces += 1;
+          }
+        });
+      });
+
+      Object.values(standings).forEach(team => {
+        team.total = CATEGORIES.reduce(
+          (sum, category) => sum + team[category],
+          0
+        );
+      });
+
+      renderCategoryStatus(published);
+      renderStandings(standings);
+      renderWinnerIfFinal(published, standings, snapshots);
+
+      status.textContent =
+        `Last updated: ${new Date().toLocaleTimeString()}`;
+
+      status.classList.remove("error");
+
+    } catch (error) {
+      console.error("Unable to load published standings:", error);
+
+      status.textContent =
+        "Unable to load published results. Retrying automatically.";
+
+      status.classList.add("error");
+    }
+  }
+
+  loadPublicStandings();
+
+  // Refresh published results every 15 seconds.
+  setInterval(loadPublicStandings, 15000);
+</script>
+
+</body>
+</html>
