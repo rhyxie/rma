@@ -926,6 +926,7 @@ async function deleteActionGame(gameId, gameName) {
 }
 
 
+
 async function loadCategoryResults(categoryKey) {
   const container = $(
     categoryKey === "lights"
@@ -942,6 +943,16 @@ async function loadCategoryResults(categoryKey) {
       .eq("category_key", categoryKey);
 
     if (error) throw error;
+
+    const { data: publication, error: publicationError } = await db
+      .from("published_results")
+      .select("is_published")
+      .eq("result_key", categoryKey)
+      .maybeSingle();
+
+    if (publicationError) throw publicationError;
+
+    const isPublished = publication?.is_published === true;
 
     const saved = Object.fromEntries(
       (data || []).map(row => [row.team_id, row.placement])
@@ -992,17 +1003,26 @@ async function loadCategoryResults(categoryKey) {
         </table>
       </div>
 
-<button onclick="saveCategoryResults('${categoryKey}')">
-  SAVE ${categoryKey.toUpperCase()} RESULTS
-</button>
+      <button onclick="saveCategoryResults('${categoryKey}')">
+        SAVE ${categoryKey.toUpperCase()} RESULTS
+      </button>
 
-<button class="secondary"
-  onclick="publishCategory('${categoryKey}')">
-  PUBLISH ${categoryKey.toUpperCase()} RESULTS
-</button>
+      ${isPublished ? `
+        <button class="secondary"
+          onclick="unpublishCategory('${categoryKey}')">
+          UNPUBLISH ${categoryKey.toUpperCase()} RESULTS
+        </button>
+        <p class="status">PUBLISHED — Visible on public standings</p>
+      ` : `
+        <button class="secondary"
+          onclick="publishCategory('${categoryKey}')">
+          PUBLISH ${categoryKey.toUpperCase()} RESULTS
+        </button>
+        <p class="status">NOT PUBLISHED — Hidden from public standings</p>
+      `}
 
-<div id="category-publish-message-${categoryKey}"
-  class="status hidden"></div>
+      <div id="category-publish-message-${categoryKey}"
+        class="status hidden"></div>
 
       <div id="category-message-${categoryKey}"></div>
     `;
@@ -1012,6 +1032,7 @@ async function loadCategoryResults(categoryKey) {
       "Unable to load category results: " + error.message;
   }
 }
+
 
 
 function updateCategoryPoints(categoryKey) {
@@ -1154,6 +1175,38 @@ async function publishCategory(categoryKey) {
     }
   }
 }
+
+
+async function unpublishCategory(categoryKey) {
+  const categoryName = categoryKey.toUpperCase();
+
+  const confirmed = confirm(
+    `Unpublish ${categoryName} results?\n\n` +
+    "The results will be hidden from the public standings. " +
+    "Saved placements will NOT be deleted."
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const { data, error } = await db.rpc(
+      "admin_unpublish_category",
+      { p_category_key: categoryKey }
+    );
+
+    if (error) throw error;
+
+    message(`${categoryName} results unpublished successfully.`);
+
+    await loadCategoryResults(categoryKey);
+
+  } catch (error) {
+    message(
+      `Unable to unpublish ${categoryName}: ${error.message}`
+    );
+  }
+}
+
 
 async function loadFinaleStandings() {
   const container = $("finaleOfficialStandings");
