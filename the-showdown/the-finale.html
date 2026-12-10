@@ -1,0 +1,529 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>THE FINALE | The Showdown 2026</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --gold: #c9a45c;
+      --cream: #f4ead5;
+      --dark: #160f10;
+      --panel: #28191b;
+      --muted: #b9a995;
+      --red: #7b252c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 24px;
+      background: var(--dark); color: var(--cream);
+      font-family: Georgia, serif;
+    }
+    .wrap { max-width: 1100px; margin: auto; }
+    header { text-align: center; border-bottom: 1px solid var(--gold); padding: 12px 0 24px; }
+    .eyebrow { color: var(--gold); letter-spacing: 5px; font-size: 12px; }
+    h1 { color: var(--gold); letter-spacing: 5px; font-size: clamp(30px, 6vw, 54px); margin: 12px 0; }
+    h2 { color: var(--gold); letter-spacing: 2px; }
+    .subtitle { color: var(--muted); letter-spacing: 2px; }
+    .panel {
+      background: var(--panel); border: 1px solid #765b39;
+      border-radius: 8px; padding: 24px; margin: 24px 0;
+    }
+    input, button {
+      font: inherit; border-radius: 4px; padding: 12px;
+    }
+    input {
+      width: 100%; color: var(--cream); background: #160f10;
+      border: 1px solid #765b39; margin: 7px 0 15px;
+    }
+    button {
+      cursor: pointer; border: 1px solid var(--gold);
+      background: var(--gold); color: #211719; font-weight: bold;
+      letter-spacing: 1px; margin: 5px 5px 5px 0;
+    }
+    button.secondary { background: transparent; color: var(--gold); }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .login { max-width: 420px; margin: 35px auto; }
+    .hidden { display: none !important; }
+    .notice { color: var(--muted); line-height: 1.5; }
+    .status { padding: 12px; border-left: 3px solid var(--gold); background: #1c1214; margin: 15px 0; }
+    .team-card { border-top: 1px solid #765b39; padding: 18px 0; }
+    .team-card h3 { color: var(--gold); letter-spacing: 2px; }
+    .score-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    label { color: var(--muted); font-size: 13px; }
+    .total { color: var(--gold); font-size: 22px; text-align: right; margin-top: 10px; }
+    .table-wrap { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; min-width: 600px; }
+    th, td { padding: 12px; border-bottom: 1px solid #765b39; text-align: left; }
+    th { color: var(--gold); }
+    footer { text-align: center; color: var(--muted); margin: 40px 0 15px; letter-spacing: 3px; font-size: 11px; }
+    @media (max-width: 650px) {
+      body { padding: 12px; }
+      .panel { padding: 16px; }
+      .score-grid { grid-template-columns: 1fr; gap: 0; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">ONE STAGE. FOUR TEAMS.</div>
+    <h1>THE FINALE</h1>
+    <div class="subtitle">THE SHOWDOWN · FINANCE CHRISTMAS SPECIAL 2026</div>
+  </header>
+
+  <section id="loginPanel" class="panel login">
+    <h2>OFFICIAL LOGIN</h2>
+    <p class="notice">Sign in using your assigned username and password.</p>
+    <label for="username">USERNAME</label>
+    <input id="username" autocomplete="username" placeholder="Enter username">
+    <label for="password">PASSWORD</label>
+    <input id="password" type="password" autocomplete="current-password" placeholder="Enter password">
+    <button id="loginButton" onclick="login()">SIGN IN</button>
+    <p id="loginMessage" class="notice" aria-live="polite"></p>
+  </section>
+
+  <section id="appPanel" class="hidden">
+    <div class="panel">
+      <div id="welcome"></div>
+      <button class="secondary" onclick="logout()">LOG OUT</button>
+      <div id="appMessage" class="status hidden" aria-live="polite"></div>
+    </div>
+
+    <section id="judgePanel" class="panel hidden">
+      <h2>FINALE JUDGES' SCORE SHEET</h2>
+      <p class="notice">Score each team independently. Each team receives a score out of 100.</p>
+      <div class="notice">
+        Performance & Stage Presence: 40 points ·
+        Creativity & Originality: 30 points ·
+        Overall Impact & Entertainment: 30 points
+      </div>
+      <div id="submissionStatus" class="status">Loading your scoring sheet…</div>
+      <div id="scoreCards"></div>
+      <button id="saveButton" onclick="saveScores()">SAVE SCORES</button>
+      <button id="submitButton" onclick="submitScores()">SUBMIT FINAL SCORES</button>
+      <p class="notice">Submitting locks your scores. Only the administrator can reopen your submission.</p>
+    </section>
+
+    <section id="adminPanel" class="panel hidden">
+      <h2>ADMINISTRATION</h2>
+      <p class="notice">Judge submissions and score review.</p>
+      <div id="adminContent">Loading judge records…</div>
+      <button class="secondary" onclick="loadAdmin()">REFRESH</button>
+    </section>
+
+    <section id="publicPanel" class="panel hidden">
+      <h2>PUBLISHED RESULTS</h2>
+      <div id="publicContent">Loading published results…</div>
+    </section>
+  </section>
+
+  <footer>FINANCE CHRISTMAS SPECIAL 2026</footer>
+</div>
+
+<script>
+  // STEP 1: Insert your Supabase project URL and publishable key here.
+  const SUPABASE_URL = "PASTE_YOUR_SUPABASE_PROJECT_URL";
+  const SUPABASE_PUBLISHABLE_KEY = "PASTE_YOUR_SUPABASE_PUBLISHABLE_KEY";
+
+  const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY
+  );
+
+  // Usernames are mapped to the internal Supabase Auth identities.
+  const LOGIN_USERS = {
+    judgea: "judgea@the-showdown.example.com",
+    judgeb: "judgeb@the-showdown.example.com",
+    admin: "admin@the-showdown.example.com"
+  };
+
+  let currentUser = null;
+  let currentRole = null;
+  let teams = [];
+  let scores = {};
+  let isSubmitted = false;
+
+  const $ = id => document.getElementById(id);
+
+  function message(text, target = "appMessage") {
+    const el = $(target);
+    el.textContent = text;
+    el.classList.remove("hidden");
+  }
+
+  function teamName(team) {
+    return team.name || team.team_name || team.label ||
+      team.slug || team.id;
+  }
+
+  function teamKey(team) {
+    return team.id;
+  }
+
+  async function login() {
+    const username = $("username").value.trim().toLowerCase();
+    const password = $("password").value;
+    const email = LOGIN_USERS[username];
+
+    if (!email || !password) {
+      message("Please enter a valid username and password.", "loginMessage");
+      return;
+    }
+
+    $("loginButton").disabled = true;
+    message("Signing in…", "loginMessage");
+
+    const { data, error } = await db.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    $("loginButton").disabled = false;
+
+    if (error) {
+      message("Login failed. Check your username and password.", "loginMessage");
+      return;
+    }
+
+    currentUser = data.user;
+
+    const { data: role, error: roleError } =
+      await db.rpc("get_my_role");
+
+    if (roleError || !role) {
+      await db.auth.signOut();
+      currentUser = null;
+      message("Unable to verify your account role. Contact the administrator.", "loginMessage");
+      return;
+    }
+
+    currentRole = role;
+    $("loginPanel").classList.add("hidden");
+    $("appPanel").classList.remove("hidden");
+    $("welcome").textContent =
+      "SIGNED IN · " + username.toUpperCase();
+
+    await showRolePanel();
+  }
+
+  async function logout() {
+    await db.auth.signOut();
+    currentUser = null;
+    currentRole = null;
+    $("appPanel").classList.add("hidden");
+    $("loginPanel").classList.remove("hidden");
+    $("password").value = "";
+    $("loginMessage").textContent = "You have been signed out.";
+  }
+
+  async function showRolePanel() {
+    $("judgePanel").classList.add("hidden");
+    $("adminPanel").classList.add("hidden");
+    $("publicPanel").classList.add("hidden");
+
+    if (currentRole === "judge_a" || currentRole === "judge_b") {
+      $("judgePanel").classList.remove("hidden");
+      await loadJudgeSheet();
+    } else if (currentRole === "admin") {
+      $("adminPanel").classList.remove("hidden");
+      await loadAdmin();
+    } else {
+      $("publicPanel").classList.remove("hidden");
+      await loadPublicResults();
+    }
+  }
+
+  async function loadTeams() {
+    const { data, error } = await db
+      .from("teams")
+      .select("*")
+      .order("id");
+
+    if (error) throw error;
+    if (!data || data.length !== 4) {
+      throw new Error("The four team records could not be loaded.");
+    }
+    teams = data;
+  }
+
+  function numericValue(value, max) {
+    const n = Number(value);
+    if (!Number.isInteger(n) || n < 0 || n > max) return null;
+    return n;
+  }
+
+  function renderJudgeCards() {
+    $("scoreCards").innerHTML = "";
+
+    teams.forEach(team => {
+      const id = teamKey(team);
+      const saved = scores[id] || {};
+      const card = document.createElement("div");
+      card.className = "team-card";
+      card.innerHTML = `
+        <h3>${escapeHtml(teamName(team))}</h3>
+        <div class="score-grid">
+          <div>
+            <label>PERFORMANCE & STAGE PRESENCE (40)</label>
+            <input type="number" min="0" max="40" step="1"
+              data-team="${id}" data-field="performance_score"
+              value="${saved.performance_score ?? ""}">
+          </div>
+          <div>
+            <label>CREATIVITY & ORIGINALITY (30)</label>
+            <input type="number" min="0" max="30" step="1"
+              data-team="${id}" data-field="creativity_score"
+              value="${saved.creativity_score ?? ""}">
+          </div>
+          <div>
+            <label>OVERALL IMPACT & ENTERTAINMENT (30)</label>
+            <input type="number" min="0" max="30" step="1"
+              data-team="${id}" data-field="impact_score"
+              value="${saved.impact_score ?? ""}">
+          </div>
+        </div>
+        <div class="total">TOTAL: <span id="total-${id}">—</span> / 100</div>
+      `;
+      $("scoreCards").appendChild(card);
+    });
+
+    $("scoreCards").querySelectorAll("input").forEach(input => {
+      input.addEventListener("input", updateTotals);
+    });
+    updateTotals();
+  }
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, char => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;",
+      '"': "&quot;", "'": "&#039;"
+    })[char]);
+  }
+
+  function readFormScores() {
+    const result = {};
+    for (const team of teams) {
+      const id = teamKey(team);
+      const fields = {};
+      for (const field of [
+        "performance_score", "creativity_score", "impact_score"
+      ]) {
+        const input = document.querySelector(
+          `[data-team="${id}"][data-field="${field}"]`
+        );
+        if (!input) throw new Error("A score field is missing.");
+        const max = field === "performance_score" ? 40 : 30;
+        const value = numericValue(input.value, max);
+        if (value === null) {
+          throw new Error("Enter valid whole-number scores for all teams.");
+        }
+        fields[field] = value;
+      }
+      result[id] = fields;
+    }
+    return result;
+  }
+
+  function updateTotals() {
+    if (!teams.length) return;
+    teams.forEach(team => {
+      const id = teamKey(team);
+      const inputs = ["performance_score", "creativity_score", "impact_score"]
+        .map(field => document.querySelector(
+          `[data-team="${id}"][data-field="${field}"]`
+        ));
+      if (inputs.some(input => !input || input.value === "")) {
+        $("total-" + id).textContent = "—";
+        return;
+      }
+      const values = inputs.map(input => Number(input.value));
+      $("total-" + id).textContent =
+        values.reduce((sum, value) => sum + value, 0);
+    });
+  }
+
+  async function loadJudgeSheet() {
+    try {
+      await loadTeams();
+
+      const { data: submission, error: submissionError } = await db
+        .from("finale_judge_submissions")
+        .select("status, submitted_at")
+        .eq("judge_id", currentUser.id)
+        .maybeSingle();
+
+      if (submissionError) throw submissionError;
+      isSubmitted = submission?.status === "submitted";
+
+      const { data, error } = await db
+        .from("finale_scores")
+        .select("*")
+        .eq("judge_id", currentUser.id);
+
+      if (error) throw error;
+
+      scores = {};
+      (data || []).forEach(row => {
+        scores[row.team_id] = row;
+      });
+
+      renderJudgeCards();
+
+      $("submissionStatus").textContent = isSubmitted
+        ? "SUBMITTED AND LOCKED" +
+          (submission?.submitted_at
+            ? " · " + new Date(submission.submitted_at).toLocaleString()
+            : "")
+        : "DRAFT · Complete all four teams, save, then submit.";
+
+      $("saveButton").disabled = isSubmitted;
+      $("submitButton").disabled = isSubmitted;
+      $("scoreCards").querySelectorAll("input").forEach(input => {
+        input.disabled = isSubmitted;
+      });
+    } catch (error) {
+      message("Unable to load scoring sheet: " + error.message);
+    }
+  }
+
+  async function saveScores() {
+    try {
+      if (isSubmitted) throw new Error("Your scores are already locked.");
+      const formScores = readFormScores();
+
+      const rows = teams.map(team => ({
+        judge_id: currentUser.id,
+        team_id: teamKey(team),
+        ...formScores[teamKey(team)]
+      }));
+
+      const { error } = await db
+        .from("finale_scores")
+        .upsert(rows, { onConflict: "judge_id,team_id" });
+
+      if (error) throw error;
+      message("Scores saved successfully. You may still edit them before submission.");
+    } catch (error) {
+      message(error.message);
+    }
+  }
+
+  async function submitScores() {
+    if (isSubmitted) return;
+
+    const confirmed = confirm(
+      "Submit your final scores for all four teams? Once submitted, your scores will be locked."
+    );
+    if (!confirmed) return;
+
+    try {
+      await saveScores();
+
+      const { error } = await db.rpc("submit_my_finale_scores");
+      if (error) throw error;
+
+      message("Your scores have been submitted and locked.");
+      await loadJudgeSheet();
+    } catch (error) {
+      message("Submission was not completed: " + error.message);
+    }
+  }
+
+  async function loadAdmin() {
+    try {
+      const [{ data: judges, error: judgeError },
+             { data: rows, error: scoreError },
+             { data: teamRows, error: teamError }] = await Promise.all([
+        db.from("finale_judge_submissions").select("*"),
+        db.from("finale_scores").select("*"),
+        db.from("teams").select("*")
+      ]);
+
+      if (judgeError) throw judgeError;
+      if (scoreError) throw scoreError;
+      if (teamError) throw teamError;
+
+      const teamMap = Object.fromEntries(
+        (teamRows || []).map(team => [team.id, teamName(team)])
+      );
+
+      let html = `<div class="table-wrap"><table>
+        <thead><tr><th>JUDGE</th><th>TEAM</th><th>PERFORMANCE</th>
+        <th>CREATIVITY</th><th>IMPACT</th><th>TOTAL</th></tr></thead><tbody>`;
+
+      (rows || []).forEach(row => {
+        const total = Number(row.performance_score) +
+          Number(row.creativity_score) + Number(row.impact_score);
+        html += `<tr>
+          <td>${row.judge_id}</td>
+          <td>${escapeHtml(teamMap[row.team_id] || row.team_id)}</td>
+          <td>${row.performance_score}</td>
+          <td>${row.creativity_score}</td>
+          <td>${row.impact_score}</td>
+          <td>${total}</td>
+        </tr>`;
+      });
+
+      html += "</tbody></table></div><h3>SUBMISSION STATUS</h3>";
+
+      ["judge_a", "judge_b"].forEach(role => {
+        const label = role === "judge_a" ? "JUDGE A" : "JUDGE B";
+        html += `<p>${label}: Review the submission status in Supabase.`;
+        const submission = (judges || []).find(
+          item => item.judge_id
+        );
+        html += `</p>`;
+      });
+
+      $("adminContent").innerHTML = html;
+      $("adminContent").insertAdjacentHTML(
+        "beforeend",
+        `<p class="notice">For now, use the Supabase dashboard to identify judge accounts and reopen submissions. We'll add the admin controls after verifying this first connection.</p>`
+      );
+    } catch (error) {
+      $("adminContent").textContent =
+        "Unable to load admin records: " + error.message;
+    }
+  }
+
+  async function loadPublicResults() {
+    const { data, error } = await db
+      .from("published_results")
+      .select("result_key, result_data, published_at")
+      .eq("is_published", true)
+      .order("published_at", { ascending: false });
+
+    if (error) {
+      $("publicContent").textContent =
+        "Unable to load published results: " + error.message;
+      return;
+    }
+
+    if (!data || !data.length) {
+      $("publicContent").textContent =
+        "Official results have not yet been published.";
+      return;
+    }
+
+    $("publicContent").textContent =
+      "Published result records are available. The public results layout will be added with the championship publishing workflow.";
+  }
+
+  // Restore an existing authenticated session after page refresh.
+  db.auth.getSession().then(async ({ data }) => {
+    if (!data.session) return;
+    currentUser = data.session.user;
+    const { data: role } = await db.rpc("get_my_role");
+    if (!role) return;
+    currentRole = role;
+    $("loginPanel").classList.add("hidden");
+    $("appPanel").classList.remove("hidden");
+    $("welcome").textContent = "SIGNED IN";
+    await showRolePanel();
+  });
+</script>
+</body>
+</html>
