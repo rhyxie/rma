@@ -1280,6 +1280,47 @@ async function unpublishCategory(categoryKey) {
 }
 
 
+async function loadFinalePublishStatus() {
+  const status = $("finalePublishStatus");
+  const buttons = $("finalePublishButtons");
+
+  if (!status || !buttons) return;
+
+  try {
+    const { data, error } = await db
+      .from("published_results")
+      .select("is_published")
+      .eq("result_key", "finale")
+      .maybeSingle();
+
+    if (error) throw error;
+
+    const isPublished = data?.is_published === true;
+
+    status.textContent = isPublished
+      ? "PUBLISHED — Visible on public standings"
+      : "NOT PUBLISHED — Hidden from public standings";
+
+    buttons.innerHTML = isPublished
+      ? `
+        <button class="secondary"
+          onclick="unpublishCategory('finale')">
+          UNPUBLISH FINALE
+        </button>
+      `
+      : `
+        <button
+          onclick="publishCategory('finale')">
+          PUBLISH FINALE
+        </button>
+      `;
+
+  } catch (error) {
+    status.textContent =
+      "Unable to check FINALE publication status: " + error.message;
+  }
+}
+
 
 async function loadFinaleStandings() {
   const container = $("finaleOfficialStandings");
@@ -1788,6 +1829,15 @@ adminTeamOrder = [...orderedTeams];
         <div id="finaleOverrideManager">
           Loading override controls...
         </div>
+        <div class="team-card" style="margin-top:20px;">
+          <h3>FINALE RESULTS PUBLICATION</h3>
+
+          <div id="finalePublishStatus">
+            Checking publication status...
+          </div>
+
+          <div id="finalePublishButtons"></div>
+        </div>
       </div>
     `;
 
@@ -1802,6 +1852,7 @@ adminTeamOrder = [...orderedTeams];
     await loadCategoryResults("camera");
     await loadFinaleOverrideStatus();
     await loadFinaleStandings();
+    await loadFinalePublishStatus();
 
   } catch (error) {
     $("adminContent").textContent =
