@@ -147,6 +147,7 @@
   let currentUser = null;
   let currentRole = null;
   let teams = [];
+  let adminTeamOrder = [];
   let scores = {};
   let isSubmitted = false;
 
@@ -240,18 +241,20 @@
     }
   }
 
-  async function loadTeams() {
-    const { data, error } = await db
-      .from("teams")
-      .select("*")
-      .order("id");
+async function loadTeams() {
+  const { data, error } = await db
+    .from("teams")
+    .select("*")
+    .order("performance_order", { ascending: true });
 
-    if (error) throw error;
-    if (!data || data.length !== 4) {
-      throw new Error("The four team records could not be loaded.");
-    }
-    teams = data;
+  if (error) throw error;
+
+  if (!data || data.length !== 4) {
+    throw new Error("The four team records could not be loaded.");
   }
+
+  teams = data;
+}
 
   function numericValue(value, max) {
     const n = Number(value);
@@ -331,23 +334,67 @@
     return result;
   }
 
-  function updateTotals() {
-    if (!teams.length) return;
-    teams.forEach(team => {
-      const id = teamKey(team);
-      const inputs = ["performance_score", "creativity_score", "impact_score"]
-        .map(field => document.querySelector(
-          `[data-team="${id}"][data-field="${field}"]`
-        ));
-      if (inputs.some(input => !input || input.value === "")) {
-        $("total-" + id).textContent = "—";
+
+function updateTotals() {
+  if (!teams.length) return;
+
+  teams.forEach(team => {
+    const id = teamKey(team);
+    const limits = {
+      performance_score: 40,
+      creativity_score: 30,
+      impact_score: 30
+    };
+
+    let total = 0;
+    let valid = true;
+
+    Object.entries(limits).forEach(([field, max]) => {
+      const input = document.querySelector(
+        `[data-team="${id}"][data-field="${field}"]`
+      );
+
+      if (!input) {
+        valid = false;
         return;
       }
-      const values = inputs.map(input => Number(input.value));
-      $("total-" + id).textContent =
-        values.reduce((sum, value) => sum + value, 0);
+
+      if (input.value !== "") {
+        let value = Number(input.value);
+
+        if (!Number.isFinite(value) || value < 0) {
+          input.value = 0;
+          value = 0;
+        }
+
+        if (value > max) {
+          input.value = max;
+          value = max;
+        }
+
+        if (!Number.isInteger(value)) {
+          input.value = Math.floor(value);
+          value = Math.floor(value);
+        }
+
+        total += value;
+      } else {
+        valid = false;
+      }
     });
-  }
+
+    const totalElement = $("total-" + id);
+
+    if (valid && total <= 100) {
+      totalElement.textContent = total;
+      totalElement.style.color = "var(--gold)";
+    } else {
+      totalElement.textContent = "Incomplete";
+      totalElement.style.color = "#ff7777";
+    }
+  });
+}
+
 
   async function loadJudgeSheet() {
     try {
@@ -448,6 +495,78 @@
   }
 }
 
+function moveTeam(index, direction) {
+  const newIndex = index + direction;
+
+  if (newIndex < 0 || newIndex >= adminTeamOrder.length) {
+    return;
+  }
+
+  const updatedOrder = [...adminTeamOrder];
+
+  [updatedOrder[index], updatedOrder[newIndex]] =
+    [updatedOrder[newIndex], updatedOrder[index]];
+
+  adminTeamOrder = updatedOrder;
+
+  renderTeamOrderControls();
+}
+
+function renderTeamOrderControls() {
+  const container = $("performanceOrderList");
+
+  if (!container) return;
+
+  container.innerHTML = adminTeamOrder.map((team, index) => `
+    <div class="team-card" style="display:flex; align-items:center; gap:12px;">
+      <strong style="color:var(--gold); min-width:28px;">
+        ${index + 1}.
+      </strong>
+
+      <strong style="flex:1;">${escapeHtml(team.team_name)}</strong>
+
+      <button class="secondary"
+        onclick="moveTeam(${index}, -1)"
+        ${index === 0 ? "disabled" : ""}>↑</button>
+
+      <button class="secondary"
+        onclick="moveTeam(${index}, 1)"
+        ${index === adminTeamOrder.length - 1 ? "disabled" : ""}>↓</button>
+    </div>
+  `).join("");
+}
+
+async function saveTeamOrder() {
+  if (adminTeamOrder.length !== 4) {
+    message("Exactly four teams are required.");
+    return;
+  }
+
+  const confirmed = confirm(
+    "Save this performance sequence? Both judges will see this order."
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const teamIds = adminTeamOrder.map(team => team.id);
+
+    const { error } = await db.rpc(
+      "admin_set_team_performance_order",
+      { p_team_ids: teamIds }
+    );
+
+    if (error) throw error;
+
+    message("Finale performance order saved successfully.");
+
+    await loadAdmin();
+
+  } catch (error) {
+    message("Unable to save performance order: " + error.message);
+  }
+}
+
 async function loadAdmin() {
   try {
     const [
@@ -458,7 +577,9 @@ async function loadAdmin() {
     ] = await Promise.all([
       db.from("finale_judge_submissions").select("*"),
       db.from("finale_scores").select("*"),
-      db.from("teams").select("*"),
+      db.from("teams")
+        .select("*")
+        .order("performance_order", { ascending: true }),
       db.from("app_user_roles").select("user_id, role")
     ]);
 
@@ -475,7 +596,38 @@ async function loadAdmin() {
       (roles || []).map(user => [user.user_id, user.role])
     );
 
+const orderedTeams = [...(teamRows || [])].sort(
+  (a, b) => a.performance_order - b.performance_order
+);
+
+adminTeamOrder = [...orderedTeams];
+
     let html = `
+      <h3>FINALE PERFORMANCE SEQUENCE</h3>
+      <p class="notice">
+        Arrange the teams according to their actual live performance order.
+        Both judges will follow this sequence.
+      </p>
+
+      <div id="performanceOrderList">
+        ${orderedTeams.map((team, index) => `
+          <div class="team-card" style="display:flex; align-items:center; gap:12px;">
+            <strong style="color:var(--gold); min-width:28px;">
+              ${index + 1}.
+            </strong>
+            <strong style="flex:1;">${escapeHtml(team.team_name)}</strong>
+            <button class="secondary"
+              onclick="moveTeam(${index}, -1)"
+              ${index === 0 ? "disabled" : ""}>↑</button>
+            <button class="secondary"
+              onclick="moveTeam(${index}, 1)"
+              ${index === orderedTeams.length - 1 ? "disabled" : ""}>↓</button>
+          </div>
+        `).join("")}
+      </div>
+
+      <button onclick="saveTeamOrder()">SAVE PERFORMANCE ORDER</button>
+
       <h3>JUDGE SUBMISSION STATUS</h3>
       <div class="table-wrap">
         <table>
