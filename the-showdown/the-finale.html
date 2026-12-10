@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1079,6 +1078,81 @@ async function saveCategoryResults(categoryKey) {
 }
 
 
+async function loadFinaleStandings() {
+  const container = $("finaleOfficialStandings");
+  if (!container) return;
+
+  const { data, error } = await db
+    .from("finale_team_standings")
+    .select("*")
+    .order("final_placement", { ascending: true, nullsFirst: false })
+    .order("average_score", { ascending: false });
+
+  if (error) {
+    container.textContent =
+      "Unable to load official FINALE standings: " + error.message;
+    return;
+  }
+
+  if (!data || data.length !== 4) {
+    container.textContent =
+      "The four team standings are not available.";
+    return;
+  }
+
+  const rows = data.map(team => {
+    let status = "PENDING";
+
+    if (team.is_override_active) {
+      status = "ADMIN OVERRIDE";
+    } else if (team.tie_pending) {
+      status = "TIE — AWAITING ADMIN";
+    } else if (team.is_finalized) {
+      status = "FINALIZED";
+    }
+
+    const average = team.average_score == null
+      ? "—"
+      : Number(team.average_score).toFixed(2);
+
+    const placement = team.final_placement == null
+      ? "—"
+      : team.final_placement;
+
+    const points = team.finale_championship_points == null
+      ? "—"
+      : team.finale_championship_points;
+
+    return `
+      <tr>
+        <td>${team.team_name}</td>
+        <td>${average}</td>
+        <td>${placement}</td>
+        <td>${points}</td>
+        <td>${status}</td>
+      </tr>
+    `;
+  }).join("");
+
+  container.innerHTML = `
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>TEAM</th>
+            <th>AVERAGE SCORE</th>
+            <th>FINAL PLACE</th>
+            <th>CHAMPIONSHIP POINTS</th>
+            <th>STATUS</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+
 async function loadFinaleOverrideStatus() {
   const status = $("finaleOverrideStatus");
   const manager = $("finaleOverrideManager");
@@ -1502,6 +1576,12 @@ adminTeamOrder = [...orderedTeams];
           Checking FINALE ranking and judge submissions...
         </div>
 
+        <h3>OFFICIAL FINALE STANDINGS</h3>
+
+        <div id="finaleOfficialStandings">
+          Loading official FINALE standings...
+        </div>
+
         <div id="finaleOverrideManager">
           Loading override controls...
         </div>
@@ -1518,6 +1598,7 @@ adminTeamOrder = [...orderedTeams];
     await loadCategoryResults("lights");
     await loadCategoryResults("camera");
     await loadFinaleOverrideStatus();
+    await loadFinaleStandings();
 
   } catch (error) {
     $("adminContent").textContent =
