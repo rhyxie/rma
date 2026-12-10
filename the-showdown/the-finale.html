@@ -918,6 +918,167 @@ async function deleteActionGame(gameId, gameName) {
 }
 
 
+async function loadCategoryResults(categoryKey) {
+  const container = $(
+    categoryKey === "lights"
+      ? "lightsCategoryManager"
+      : "cameraCategoryManager"
+  );
+
+  if (!container) return;
+
+  try {
+    const { data, error } = await db
+      .from("category_results")
+      .select("team_id, placement")
+      .eq("category_key", categoryKey);
+
+    if (error) throw error;
+
+    const saved = Object.fromEntries(
+      (data || []).map(row => [row.team_id, row.placement])
+    );
+
+    const pointsMap = {
+      1: 100,
+      2: 75,
+      3: 50,
+      4: 25
+    };
+
+    container.innerHTML = `
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>TEAM</th>
+              <th>PLACEMENT</th>
+              <th>CHAMPIONSHIP POINTS</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${teams.map(team => {
+              const placement = saved[team.id] || "";
+
+              return `
+                <tr>
+                  <td>${escapeHtml(team.team_name)}</td>
+                  <td>
+                    <select
+                      id="category-placement-${categoryKey}-${team.id}"
+                      onchange="updateCategoryPoints('${categoryKey}')">
+                      <option value="">Select</option>
+                      <option value="1" ${placement === 1 ? "selected" : ""}>1st</option>
+                      <option value="2" ${placement === 2 ? "selected" : ""}>2nd</option>
+                      <option value="3" ${placement === 3 ? "selected" : ""}>3rd</option>
+                      <option value="4" ${placement === 4 ? "selected" : ""}>4th</option>
+                    </select>
+                  </td>
+                  <td id="category-points-${categoryKey}-${team.id}">
+                    ${placement ? pointsMap[placement] : "—"}
+                  </td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+
+      <button onclick="saveCategoryResults('${categoryKey}')">
+        SAVE ${categoryKey.toUpperCase()} RESULTS
+      </button>
+
+      <div id="category-message-${categoryKey}"></div>
+    `;
+
+  } catch (error) {
+    container.textContent =
+      "Unable to load category results: " + error.message;
+  }
+}
+
+
+function updateCategoryPoints(categoryKey) {
+  const pointsMap = {
+    1: 100,
+    2: 75,
+    3: 50,
+    4: 25
+  };
+
+  teams.forEach(team => {
+    const selector = $(
+      `category-placement-${categoryKey}-${team.id}`
+    );
+
+    const pointsCell = $(
+      `category-points-${categoryKey}-${team.id}`
+    );
+
+    if (!selector || !pointsCell) return;
+
+    pointsCell.textContent = selector.value
+      ? pointsMap[selector.value]
+      : "—";
+  });
+}
+
+
+async function saveCategoryResults(categoryKey) {
+  const placements = teams.map(team => {
+    const selector = $(
+      `category-placement-${categoryKey}-${team.id}`
+    );
+
+    return selector ? Number(selector.value) : 0;
+  });
+
+  if (placements.some(p =>
+    !Number.isInteger(p) || p < 1 || p > 4
+  )) {
+    message("Please assign a placement to all four teams.");
+    return;
+  }
+
+  if (new Set(placements).size !== 4) {
+    message("Each team must have a different placement.");
+    return;
+  }
+
+  const categoryName = categoryKey.toUpperCase();
+
+  const confirmed = confirm(
+    `Save these ${categoryName} placements and championship points?`
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const teamIds = teams.map(team => team.id);
+
+    const { error } = await db.rpc(
+      "admin_save_category_results",
+      {
+        p_category_key: categoryKey,
+        p_team_ids: teamIds,
+        p_placements: placements
+      }
+    );
+
+    if (error) throw error;
+
+    message(`${categoryName} results saved successfully.`);
+
+    await loadCategoryResults(categoryKey);
+
+  } catch (error) {
+    message(
+      `Unable to save ${categoryName} results: ` + error.message
+    );
+  }
+}
+
+
 async function loadAdmin() {
   try {
     const [
@@ -954,6 +1115,29 @@ const orderedTeams = [...(teamRows || [])].sort(
 adminTeamOrder = [...orderedTeams];
 
     let html = `
+
+      <div class="section-box">
+        <h3>LIGHTS — DANCE SCORESHEET</h3>
+        <p class="notice">
+          Enter the final Dance rankings for all four teams.
+          Points are calculated automatically.
+        </p>
+        <div id="lightsCategoryManager">
+          <p>Loading LIGHTS results...</p>
+        </div>
+      </div>
+
+      <div class="section-box">
+        <h3>CAMERA — ACT SCORESHEET</h3>
+        <p class="notice">
+          Enter the final Act rankings for all four teams.
+          Points are calculated automatically.
+        </p>
+        <div id="cameraCategoryManager">
+          <p>Loading CAMERA results...</p>
+        </div>
+      </div>
+
       <div class="section-box">
         <h3>ACTION — GAME SCORESHEET</h3>
 
@@ -1085,6 +1269,9 @@ adminTeamOrder = [...orderedTeams];
     $("adminContent").innerHTML = html;
 
     await loadActionGames();
+
+    await loadCategoryResults("lights");
+    await loadCategoryResults("camera");
 
   } catch (error) {
     $("adminContent").textContent =
