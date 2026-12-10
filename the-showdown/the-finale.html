@@ -745,17 +745,6 @@ function renderActionGames() {
     `).join("");
   }
 
-  html += `
-    <div id="actionPublishControls" class="team-card"
-         style="margin-top:20px;">
-      <h3>ACTION RESULTS PUBLICATION</h3>
-      <div id="actionPublishStatus">
-        Checking publication status...
-      </div>
-      <div id="actionPublishButtons"></div>
-    </div>
-  `;
-
   container.innerHTML = html;
 
   actionGames.forEach(game => {
@@ -1701,6 +1690,15 @@ adminTeamOrder = [...orderedTeams];
         </div>
 
         <div id="actionOverallStandings"></div>
+
+        <div id="actionPublishControls" class="team-card"
+             style="margin-top:20px;">
+          <h3>ACTION RESULTS PUBLICATION</h3>
+          <div id="actionPublishStatus">
+            Checking publication status...
+          </div>
+          <div id="actionPublishButtons"></div>
+        </div>
       </div>
 
       <div class="section-box">
