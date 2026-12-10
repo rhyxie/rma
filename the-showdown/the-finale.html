@@ -31,6 +31,27 @@
       background: var(--panel); border: 1px solid #765b39;
       border-radius: 8px; padding: 24px; margin: 24px 0;
     }
+    .section-box {
+  background: #211517;
+  border: 1px solid #765b39;
+  border-radius: 8px;
+  padding: 20px;
+  margin: 20px 0;
+}
+
+.section-box > h2:first-child,
+.section-box > h3:first-child {
+  margin-top: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #765b39;
+}
+
+.section-box .team-card {
+  border: 1px solid #765b39;
+  border-radius: 6px;
+  padding: 16px;
+  margin: 14px 0;
+}
     input, button {
       font: inherit; border-radius: 4px; padding: 12px;
     }
@@ -933,20 +954,22 @@ const orderedTeams = [...(teamRows || [])].sort(
 adminTeamOrder = [...orderedTeams];
 
     let html = `
-      <h3>ACTION — GAME SCORESHEET</h3>
+      <div class="section-box">
+        <h3>ACTION — GAME SCORESHEET</h3>
 
-      <p class="notice">
-        Manage games, enter team placements, and calculate
-        the overall ACTION ranking.
-      </p>
+        <p class="notice">
+          Manage games, enter team placements, and calculate
+          the overall ACTION ranking.
+        </p>
 
-      <div id="actionGameManager">
-        <p>Loading ACTION games...</p>
+        <div id="actionGameManager">
+          <p>Loading ACTION games...</p>
+        </div>
+
+        <div id="actionOverallStandings"></div>
       </div>
 
-      <div id="actionOverallStandings"></div>
-
-      <hr style="border-color:#765b39; margin:24px 0;">
+      <div class="section-box">
       <h3>FINALE PERFORMANCE SEQUENCE</h3>
       <p class="notice">
         Arrange the teams according to their actual live performance order.
@@ -1055,6 +1078,8 @@ adminTeamOrder = [...orderedTeams];
     });
 
     html += `</tbody></table></div>`;
+
+    html += `</div>`;
 
     await loadTeams();
     $("adminContent").innerHTML = html;
