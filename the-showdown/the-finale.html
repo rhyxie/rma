@@ -146,6 +146,7 @@
 
   let currentUser = null;
   let currentRole = null;
+  let actionGames = [];
   let teams = [];
   let adminTeamOrder = [];
   let scores = {};
@@ -567,6 +568,300 @@ async function saveTeamOrder() {
   }
 }
 
+async function loadActionGames() {
+  const container = $("actionGameManager");
+
+  if (!container) return;
+
+  container.textContent = "Loading ACTION games...";
+
+  try {
+    const { data, error } = await db
+      .from("action_games")
+      .select("*")
+      .order("game_order", { ascending: true });
+
+    if (error) throw error;
+
+    actionGames = data || [];
+
+    renderActionGames();
+
+    await loadActionStandings();
+
+  } catch (error) {
+    container.textContent =
+      "Unable to load ACTION games: " + error.message;
+  }
+}
+
+
+function renderActionGames() {
+  const container = $("actionGameManager");
+
+  if (!container) return;
+
+  let html = `
+    <button onclick="addActionGame()">
+      + ADD GAME
+    </button>
+  `;
+
+  if (!actionGames.length) {
+    html += `
+      <p class="notice">
+        No ACTION games have been added yet.
+        Click ADD GAME to create the first game.
+      </p>
+    `;
+  } else {
+    html += actionGames.map((game, index) => `
+      <div class="team-card" style="margin-top:12px;">
+        <h4>
+          GAME ${index + 1} — ${escapeHtml(game.game_name)}
+        </h4>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>TEAM</th>
+                <th>PLACEMENT</th>
+                <th>GAME POINTS</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${teams.map(team => `
+                <tr>
+                  <td>${escapeHtml(team.team_name)}</td>
+                  <td>
+                    <select id="action-placement-${game.id}-${team.id}"
+                      onchange="updateActionGamePoints('${game.id}')">
+                      <option value="">Select</option>
+                      <option value="1">1st</option>
+                      <option value="2">2nd</option>
+                      <option value="3">3rd</option>
+                      <option value="4">4th</option>
+                    </select>
+                  </td>
+                  <td id="action-points-${game.id}-${team.id}">
+                    —
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+
+        <button onclick="saveActionGameResults('${game.id}')">
+          SAVE GAME RESULTS
+        </button>
+
+        <div id="action-game-message-${game.id}"></div>
+      </div>
+    `).join("");
+  }
+
+  container.innerHTML = html;
+
+  actionGames.forEach(game => {
+    loadActionGameResults(game.id);
+  });
+}
+
+
+function updateActionGamePoints(gameId) {
+  const pointsMap = {
+    1: 100,
+    2: 75,
+    3: 50,
+    4: 25
+  };
+
+  teams.forEach(team => {
+    const selector = $(
+      `action-placement-${gameId}-${team.id}`
+    );
+
+    const pointsCell = $(
+      `action-points-${gameId}-${team.id}`
+    );
+
+    if (!selector || !pointsCell) return;
+
+    const placement = selector.value;
+
+    pointsCell.textContent = placement
+      ? pointsMap[placement]
+      : "—";
+  });
+}
+
+
+async function loadActionStandings() {
+  const container = $("actionOverallStandings");
+
+  if (!container) return;
+
+  try {
+    const { data, error } = await db
+      .from("action_team_standings")
+      .select("*");
+
+    if (error) throw error;
+
+    const standings = [...(data || [])].sort((a, b) => {
+      if (a.action_rank == null) return 1;
+      if (b.action_rank == null) return -1;
+      return a.action_rank - b.action_rank;
+    });
+
+    container.innerHTML = `
+      <h3>ACTION OVERALL STANDINGS</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>RANK</th>
+              <th>TEAM</th>
+              <th>GAME POINTS</th>
+              <th>1ST PLACES</th>
+              <th>2ND PLACES</th>
+              <th>CHAMPIONSHIP POINTS</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${standings.map(team => `
+              <tr>
+                <td>${team.action_rank ?? "Pending"}</td>
+                <td>${escapeHtml(team.team_name)}</td>
+                <td>${team.total_game_points}</td>
+                <td>${team.first_place_count}</td>
+                <td>${team.second_place_count}</td>
+                <td>${team.action_championship_points ?? "Pending"}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  } catch (error) {
+    container.textContent =
+      "Unable to load ACTION standings: " + error.message;
+  }
+}
+
+async function addActionGame() {
+  const gameName = prompt("Enter the ACTION game name:");
+
+  if (!gameName || !gameName.trim()) return;
+
+  try {
+    const nextOrder = actionGames.length
+      ? Math.max(...actionGames.map(game => game.game_order)) + 1
+      : 1;
+
+    const { error } = await db
+      .from("action_games")
+      .insert({
+        game_name: gameName.trim(),
+        game_order: nextOrder
+      });
+
+    if (error) throw error;
+
+    message("ACTION game added successfully.");
+
+    await loadActionGames();
+
+  } catch (error) {
+    message("Unable to add ACTION game: " + error.message);
+  }
+}
+
+
+async function loadActionGameResults(gameId) {
+  try {
+    const { data, error } = await db
+      .from("action_game_results")
+      .select("team_id, placement")
+      .eq("game_id", gameId);
+
+    if (error) throw error;
+
+    (data || []).forEach(result => {
+      const selector = $(
+        `action-placement-${gameId}-${result.team_id}`
+      );
+
+      if (selector) {
+        selector.value = String(result.placement);
+      }
+    });
+
+    updateActionGamePoints(gameId);
+
+  } catch (error) {
+    const messageBox = $(
+      `action-game-message-${gameId}`
+    );
+
+    if (messageBox) {
+      messageBox.textContent =
+        "Unable to load saved results: " + error.message;
+    }
+  }
+}
+
+
+async function saveActionGameResults(gameId) {
+  const placements = teams.map(team => {
+    const selector = $(
+      `action-placement-${gameId}-${team.id}`
+    );
+
+    return selector ? Number(selector.value) : 0;
+  });
+
+  if (placements.some(p => !Number.isInteger(p) || p < 1 || p > 4)) {
+    message("Please assign a placement to all four teams.");
+    return;
+  }
+
+  if (new Set(placements).size !== 4) {
+    message("Each team must have a different placement.");
+    return;
+  }
+
+  const confirmed = confirm(
+    "Save these ACTION game placements and points?"
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const teamIds = teams.map(team => team.id);
+
+    const { error } = await db.rpc(
+      "admin_save_action_game_results",
+      {
+        p_game_id: gameId,
+        p_team_ids: teamIds,
+        p_placements: placements
+      }
+    );
+
+    if (error) throw error;
+
+    message("ACTION game results saved successfully.");
+
+    await loadActionStandings();
+
+  } catch (error) {
+    message("Unable to save game results: " + error.message);
+  }
+}
+
 async function loadAdmin() {
   try {
     const [
@@ -603,6 +898,20 @@ const orderedTeams = [...(teamRows || [])].sort(
 adminTeamOrder = [...orderedTeams];
 
     let html = `
+      <h3>ACTION — GAME SCORESHEET</h3>
+
+      <p class="notice">
+        Manage games, enter team placements, and calculate
+        the overall ACTION ranking.
+      </p>
+
+      <div id="actionGameManager">
+        <p>Loading ACTION games...</p>
+      </div>
+
+      <div id="actionOverallStandings"></div>
+
+      <hr style="border-color:#765b39; margin:24px 0;">
       <h3>FINALE PERFORMANCE SEQUENCE</h3>
       <p class="notice">
         Arrange the teams according to their actual live performance order.
@@ -712,7 +1021,10 @@ adminTeamOrder = [...orderedTeams];
 
     html += `</tbody></table></div>`;
 
+    await loadTeams();
     $("adminContent").innerHTML = html;
+
+    await loadActionGames();
 
   } catch (error) {
     $("adminContent").textContent =
