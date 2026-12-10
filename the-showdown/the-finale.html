@@ -597,6 +597,49 @@ async function saveTeamOrder() {
   }
 }
 
+
+async function loadActionPublishStatus() {
+  const status = $("actionPublishStatus");
+  const buttons = $("actionPublishButtons");
+
+  if (!status || !buttons) return;
+
+  try {
+    const { data, error } = await db
+      .from("published_results")
+      .select("is_published")
+      .eq("result_key", "action")
+      .maybeSingle();
+
+    if (error) throw error;
+
+    const isPublished = data?.is_published === true;
+
+    status.textContent = isPublished
+      ? "PUBLISHED — Visible on public standings"
+      : "NOT PUBLISHED — Hidden from public standings";
+
+    buttons.innerHTML = isPublished
+      ? `
+        <button class="secondary"
+          onclick="unpublishCategory('action')">
+          UNPUBLISH ACTION
+        </button>
+      `
+      : `
+        <button
+          onclick="publishCategory('action')">
+          PUBLISH ACTION
+        </button>
+      `;
+
+  } catch (error) {
+    status.textContent =
+      "Unable to check ACTION publication status: " + error.message;
+  }
+}
+
+
 async function loadActionGames() {
   const container = $("actionGameManager");
 
@@ -616,6 +659,8 @@ async function loadActionGames() {
 
     renderActionGames();
 
+    await loadActionPublishStatus();
+
     await loadActionStandings();
 
   } catch (error) {
@@ -631,6 +676,14 @@ function renderActionGames() {
   if (!container) return;
 
   let html = `
+    <div id="actionPublishControls" class="team-card">
+      <h3>ACTION RESULTS PUBLICATION</h3>
+      <div id="actionPublishStatus">
+        Checking publication status...
+      </div>
+      <div id="actionPublishButtons"></div>
+    </div>
+
     <button onclick="addActionGame()">
       + ADD GAME
     </button>
@@ -1115,8 +1168,9 @@ async function saveCategoryResults(categoryKey) {
   }
 }
 
+
 async function publishCategory(categoryKey) {
-  const allowedCategories = ["lights", "camera"];
+  const allowedCategories = ["lights", "camera", "action"];
 
   if (!allowedCategories.includes(categoryKey)) {
     message("This category is not enabled for publication.");
@@ -1144,7 +1198,7 @@ async function publishCategory(categoryKey) {
   }
 
   try {
-    const { data, error } = await db.rpc(
+    const { error } = await db.rpc(
       "admin_publish_category",
       { p_category_key: categoryKey }
     );
@@ -1159,7 +1213,11 @@ async function publishCategory(categoryKey) {
 
     message(`${categoryName} results published successfully.`);
 
-    await loadCategoryResults(categoryKey);
+    if (categoryKey === "action") {
+      await loadActionPublishStatus();
+    } else {
+      await loadCategoryResults(categoryKey);
+    }
 
   } catch (error) {
     if (status) {
@@ -1173,25 +1231,33 @@ async function publishCategory(categoryKey) {
   } finally {
     if (button) {
       button.disabled = false;
-      button.textContent = `PUBLISH ${categoryName} RESULTS`;
     }
   }
 }
 
 
+
+
 async function unpublishCategory(categoryKey) {
+  const allowedCategories = ["lights", "camera", "action"];
+
+  if (!allowedCategories.includes(categoryKey)) {
+    message("This category is not enabled for unpublishing.");
+    return;
+  }
+
   const categoryName = categoryKey.toUpperCase();
 
   const confirmed = confirm(
     `Unpublish ${categoryName} results?\n\n` +
     "The results will be hidden from the public standings. " +
-    "Saved placements will NOT be deleted."
+    "Saved results will NOT be deleted."
   );
 
   if (!confirmed) return;
 
   try {
-    const { data, error } = await db.rpc(
+    const { error } = await db.rpc(
       "admin_unpublish_category",
       { p_category_key: categoryKey }
     );
@@ -1200,7 +1266,11 @@ async function unpublishCategory(categoryKey) {
 
     message(`${categoryName} results unpublished successfully.`);
 
-    await loadCategoryResults(categoryKey);
+    if (categoryKey === "action") {
+      await loadActionPublishStatus();
+    } else {
+      await loadCategoryResults(categoryKey);
+    }
 
   } catch (error) {
     message(
@@ -1208,6 +1278,7 @@ async function unpublishCategory(categoryKey) {
     );
   }
 }
+
 
 
 async function loadFinaleStandings() {
