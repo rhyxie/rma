@@ -1106,6 +1106,8 @@ async function loadFinaleOverrideStatus() {
     if (roleError) throw roleError;
     if (scoreError) throw scoreError;
 
+    const judgeRoles = ["judge_a", "judge_b"];
+
     const judgesReady = judgeRoles.every(role => {
       const judge = (roles || []).find(item => item.role === role);
       if (!judge) return false;
@@ -1490,9 +1492,10 @@ adminTeamOrder = [...orderedTeams];
         <h3>FINALE — ADMIN RANKING OVERRIDE</h3>
 
         <p class="notice">
-          Use this function only if both judges have resubmitted
-          and a tie still remains. Admin may then assign the
-          official FINALE ranking.
+          If both judges' submitted scores result in a tie, the judges
+          may discuss and agree on the final ranking verbally.
+          Admin can then record the agreed ranking here without
+          changing the original judge scores.
         </p>
 
         <div id="finaleOverrideStatus" class="status">
