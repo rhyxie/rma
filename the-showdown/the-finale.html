@@ -1106,8 +1106,6 @@ async function loadFinaleOverrideStatus() {
     if (roleError) throw roleError;
     if (scoreError) throw scoreError;
 
-    const judgeRoles = ["judge_a", "judge_b"];
-
     const judgesReady = judgeRoles.every(role => {
       const judge = (roles || []).find(item => item.role === role);
       if (!judge) return false;
@@ -1118,17 +1116,13 @@ async function loadFinaleOverrideStatus() {
 
       return Boolean(
         submission &&
-        submission.status === "submitted" &&
-        submission.reopened_at &&
-        submission.submitted_at &&
-        new Date(submission.submitted_at) >
-          new Date(submission.reopened_at)
+        submission.status === "submitted"
       );
     });
 
     if (!judgesReady) {
       status.textContent =
-        "OVERRIDE LOCKED — Both judges must be reopened and resubmit their scores before an override is allowed.";
+        "OVERRIDE LOCKED — Both judges must submit their scores before an override is allowed.";
       return;
     }
 
