@@ -1166,7 +1166,12 @@ async function saveCategoryResults(categoryKey) {
 
 
 async function publishCategory(categoryKey) {
-  const allowedCategories = ["lights", "camera", "action"];
+  const allowedCategories = [
+    "lights",
+    "camera",
+    "action",
+    "finale"
+  ];
 
   if (!allowedCategories.includes(categoryKey)) {
     message("This category is not enabled for publication.");
@@ -1174,6 +1179,12 @@ async function publishCategory(categoryKey) {
   }
 
   const categoryName = categoryKey.toUpperCase();
+  const buttonLabel =
+    `PUBLISH ${categoryName} ${
+      ["action", "finale"].includes(categoryKey)
+        ? "RESULT"
+        : "RESULTS"
+    }`;
 
   const confirmed = confirm(
     `Publish the current ${categoryName} results?\n\n` +
@@ -1211,6 +1222,8 @@ async function publishCategory(categoryKey) {
 
     if (categoryKey === "action") {
       await loadActionPublishStatus();
+    } else if (categoryKey === "finale") {
+      await loadFinalePublishStatus();
     } else {
       await loadCategoryResults(categoryKey);
     }
@@ -1227,6 +1240,7 @@ async function publishCategory(categoryKey) {
   } finally {
     if (button) {
       button.disabled = false;
+      button.textContent = buttonLabel;
     }
   }
 }
@@ -1235,7 +1249,12 @@ async function publishCategory(categoryKey) {
 
 
 async function unpublishCategory(categoryKey) {
-  const allowedCategories = ["lights", "camera", "action"];
+  const allowedCategories = [
+    "lights",
+    "camera",
+    "action",
+    "finale"
+  ];
 
   if (!allowedCategories.includes(categoryKey)) {
     message("This category is not enabled for unpublishing.");
@@ -1252,6 +1271,22 @@ async function unpublishCategory(categoryKey) {
 
   if (!confirmed) return;
 
+  const button = document.querySelector(
+    `button[onclick="unpublishCategory('${categoryKey}')"]`
+  );
+
+  const buttonLabel =
+    `UNPUBLISH ${categoryName} ${
+      ["action", "finale"].includes(categoryKey)
+        ? "RESULT"
+        : "RESULTS"
+    }`;
+
+  if (button) {
+    button.disabled = true;
+    button.textContent = "UNPUBLISHING...";
+  }
+
   try {
     const { error } = await db.rpc(
       "admin_unpublish_category",
@@ -1264,6 +1299,8 @@ async function unpublishCategory(categoryKey) {
 
     if (categoryKey === "action") {
       await loadActionPublishStatus();
+    } else if (categoryKey === "finale") {
+      await loadFinalePublishStatus();
     } else {
       await loadCategoryResults(categoryKey);
     }
@@ -1272,6 +1309,12 @@ async function unpublishCategory(categoryKey) {
     message(
       `Unable to unpublish ${categoryName}: ${error.message}`
     );
+
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.textContent = buttonLabel;
+    }
   }
 }
 
