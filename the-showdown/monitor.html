@@ -374,6 +374,156 @@ td.total {
     body.champion-mode #winnerAnnouncement {
       display: block !important;
     }
+
+
+/* MOBILE MONITOR OPTIMIZATION */
+#fullscreenButton {
+  display: none;
+}
+
+/* Show fullscreen button on mobile touch devices only */
+@media (max-width: 700px) and (pointer: coarse) {
+
+  #fullscreenButton {
+    display: block !important;
+    top: 8px !important;
+    right: 8px !important;
+    padding: 8px 11px !important;
+    font-size: 10px;
+  }
+
+  body {
+    padding: 8px 5px;
+  }
+
+  .monitor {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  header {
+    padding: 30px 4px 12px;
+    margin-bottom: 12px;
+  }
+
+  .eyebrow {
+    font-size: 9px;
+    letter-spacing: 2px;
+  }
+
+  h1 {
+    font-size: 27px;
+    letter-spacing: 2px;
+    margin: 8px 0;
+  }
+
+  .event-name {
+    font-size: 10px;
+    letter-spacing: 1px;
+  }
+
+  .section-heading {
+    margin: 14px 0 10px;
+  }
+
+  .section-heading h2 {
+    font-size: 21px;
+    letter-spacing: 1px;
+  }
+
+  .section-heading p {
+    font-size: 9px;
+    letter-spacing: 1px;
+  }
+
+  .table-wrap {
+    overflow-x: hidden;
+    width: 100%;
+  }
+
+  table {
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+  }
+
+  th {
+    padding: 7px 1px;
+    font-size: 8px;
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
+  }
+
+  td {
+    padding: 12px 1px;
+    font-size: 13px !important;
+    overflow-wrap: anywhere;
+  }
+
+  th:nth-child(1),
+  td.rank {
+    width: 8%;
+  }
+
+  th:nth-child(2),
+  td.team {
+    width: 24%;
+  }
+
+  th:nth-child(3),
+  th:nth-child(4),
+  th:nth-child(5),
+  th:nth-child(6),
+  td:nth-child(3),
+  td:nth-child(4),
+  td:nth-child(5),
+  td:nth-child(6) {
+    width: 11%;
+  }
+
+  th:nth-child(7),
+  td.total {
+    width: 24%;
+  }
+
+  td.team {
+    font-size: 13px !important;
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
+  }
+
+  td.rank {
+    font-size: 15px !important;
+  }
+
+  td:not(.team):not(.rank),
+  td.total {
+    font-size: 13px !important;
+    text-shadow: none;
+  }
+
+  .awaiting {
+    font-size: 7px;
+    letter-spacing: 0;
+  }
+
+  .category-status {
+    gap: 5px;
+    margin: 12px 0;
+  }
+
+  .status-item {
+    padding: 6px;
+    font-size: 8px;
+    letter-spacing: 0;
+  }
+
+  .footer {
+    font-size: 9px;
+    margin-top: 18px;
+  }
+}
+
   </style>
 </head>
 
