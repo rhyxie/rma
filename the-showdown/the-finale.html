@@ -120,11 +120,38 @@
     <section id="judgePanel" class="panel hidden">
       <h2>FINALE JUDGES' SCORE SHEET</h2>
       <p class="notice">Score each team independently. Each team receives a score out of 100.</p>
-      <div class="notice">
-        Performance & Stage Presence: 40 points ·
-        Creativity & Originality: 30 points ·
-        Overall Impact & Entertainment: 30 points
-      </div>
+
+<div class="notice" style="margin-bottom:20px;">
+  <h3 style="margin-top:0;">SCORING CRITERIA</h3>
+  <p>Each team will be evaluated using the following three criteria, for a maximum score of 100 points.</p>
+
+  <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; text-align:left;">
+
+    <div class="team-card">
+      <strong>1. PERFORMANCE & STAGE PRESENCE</strong>
+      <h3 style="color:var(--gold); margin-bottom:5px;">40 POINTS</h3>
+      <p>Execution, confidence, stage presence, coordination, and overall delivery.</p>
+    </div>
+
+    <div class="team-card">
+      <strong>2. CREATIVITY & ORIGINALITY</strong>
+      <h3 style="color:var(--gold); margin-bottom:5px;">30 POINTS</h3>
+      <p>Uniqueness of concept, originality of ideas, and creative presentation.</p>
+    </div>
+
+    <div class="team-card">
+      <strong>3. OVERALL IMPACT & ENTERTAINMENT</strong>
+      <h3 style="color:var(--gold); margin-bottom:5px;">30 POINTS</h3>
+      <p>Audience engagement, entertainment value, and lasting impression.</p>
+    </div>
+
+  </div>
+
+  <p style="font-weight:bold; margin-bottom:0;">
+    TOTAL POSSIBLE SCORE: 100 POINTS
+  </p>
+</div>
+
       <div id="scoreCards"></div>
 
 <button id="saveButton" onclick="saveScores()">SAVE SCORES</button>
@@ -334,7 +361,9 @@ function renderJudgeCards() {
     card.innerHTML = `
       <div style="display:flex; justify-content:space-between;
                   align-items:center; gap:10px; margin-bottom:15px;">
-        <h3 style="margin:0;">${escapeHtml(teamName(team))}</h3>
+<h3 style="margin:0; color:#ffffff;">
+  ${escapeHtml(teamName(team))}
+</h3>
         <span id="rank-${id}"
           style="display:none; padding:5px 12px; border-radius:20px;
                  font-size:12px; font-weight:900; white-space:nowrap;">
