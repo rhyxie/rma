@@ -337,6 +337,31 @@
         transform: translate3d(100px, 110vh, 0) rotate(720deg);
       }
     }
+
+    body.champion-mode {
+      padding: 0;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    body.champion-mode .monitor {
+      max-width: none;
+      width: 100%;
+      margin: 0;
+    }
+
+    body.champion-mode .monitor > header,
+    body.champion-mode .monitor > .section-heading,
+    body.champion-mode .monitor > .category-status,
+    body.champion-mode .monitor > .table-wrap,
+    body.champion-mode .monitor > #loadStatus,
+    body.champion-mode .monitor > .footer {
+      display: none !important;
+    }
+
+    body.champion-mode #winnerAnnouncement {
+      display: block !important;
+    }
   </style>
 </head>
 
@@ -407,6 +432,10 @@
   );
 
   const CATEGORIES = ["lights", "camera", "action", "finale"];
+  
+  let monitorDisplayMode = "standings";
+
+  let championReady = false;
 
   const TEAMS = [
     "ROYALS",
@@ -421,6 +450,19 @@
     3: 50,
     4: 25
   };
+
+  function applyMonitorDisplayMode() {
+  const championMode =
+    monitorDisplayMode === "champion" && championReady;
+
+  document.body.classList.toggle("champion-mode", championMode);
+
+  const winnerBox = document.getElementById("winnerAnnouncement");
+
+  if (winnerBox) {
+    winnerBox.style.display = championMode ? "block" : "none";
+  }
+}
 
   function emptyStandings() {
     const result = {};
@@ -522,8 +564,10 @@
   }
 
   function renderWinnerIfFinal(published, standings, snapshots) {
-    const winnerBox = document.getElementById("winnerAnnouncement");
-    const winnerName = document.getElementById("winnerName");
+championReady = false;
+winnerBox.style.display = "none";
+winnerName.textContent = "";
+applyMonitorDisplayMode();
 
     winnerBox.style.display = "none";
     winnerName.textContent = "";
@@ -557,14 +601,29 @@
     winnerName.innerHTML =
       `<span class="team-word">Team</span> ${rankedTeams[0].team}`;
 
-    createWinnerConfetti();
-    winnerBox.style.display = "block";
+championReady = true;
+applyMonitorDisplayMode();
+createWinnerConfetti();
   }
+
+async function loadMonitorDisplayMode() {
+  const { data, error } = await db
+    .from("monitor_settings")
+    .select("display_mode")
+    .eq("id", 1)
+    .single();
+
+  if (error) throw error;
+
+  monitorDisplayMode = data.display_mode;
+}
 
   async function loadPublicStandings() {
     const status = document.getElementById("loadStatus");
 
     try {
+      await loadMonitorDisplayMode();
+
       const { data, error } = await db
         .from("published_results")
         .select("result_key, result_data, published_at")
