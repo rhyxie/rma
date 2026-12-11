@@ -725,6 +725,22 @@ function renderTeamOrderControls() {
 }
 
 async function saveTeamOrder() {
+    const { data: publication, error: publicationError } = await db
+    .from("published_results")
+    .select("is_published")
+    .eq("result_key", "finale")
+    .maybeSingle();
+
+  if (publicationError) {
+    message("Unable to verify FINALE publication status: " + publicationError.message);
+    return;
+  }
+
+  if (publication?.is_published === true) {
+    message("FINALE is already published. Unpublish it before changing the performance order.");
+    await loadAdmin();
+    return;
+  }
   if (adminTeamOrder.length !== 4) {
     message("Exactly four teams are required.");
     return;
@@ -852,8 +868,6 @@ async function loadActionPublishStatus() {
   }
 }
 
-
-
 async function loadActionGames() {
   const container = $("actionGameManager");
 
@@ -862,16 +876,28 @@ async function loadActionGames() {
   container.textContent = "Loading ACTION games...";
 
   try {
-    const { data, error } = await db
-      .from("action_games")
-      .select("*")
-      .order("game_order", { ascending: true });
+    const [
+      { data, error },
+      { data: publication, error: publicationError }
+    ] = await Promise.all([
+      db
+        .from("action_games")
+        .select("*")
+        .order("game_order", { ascending: true }),
+
+      db
+        .from("published_results")
+        .select("is_published")
+        .eq("result_key", "action")
+        .maybeSingle()
+    ]);
 
     if (error) throw error;
+    if (publicationError) throw publicationError;
 
     actionGames = data || [];
 
-    renderActionGames();
+    renderActionGames(publication?.is_published === true);
 
     await loadActionPublishStatus();
     await loadActionStandings();
@@ -883,15 +909,13 @@ async function loadActionGames() {
   }
 }
 
-
-
-function renderActionGames() {
+function renderActionGames(isPublished = false) {
   const container = $("actionGameManager");
 
   if (!container) return;
 
   let html = `
-    <button onclick="addActionGame()">
+    <button onclick="addActionGame()" ${isPublished ? "disabled" : ""}>
       + ADD GAME
     </button>
   `;
@@ -925,7 +949,8 @@ function renderActionGames() {
                   <td>${escapeHtml(team.team_name)}</td>
                   <td>
                     <select id="action-placement-${game.id}-${team.id}"
-                      onchange="updateActionGamePoints('${game.id}')">
+                      onchange="updateActionGamePoints('${game.id}')"
+                      ${isPublished ? "disabled" : ""}>
                       <option value="">Select</option>
                       <option value="1">1st</option>
                       <option value="2">2nd</option>
@@ -942,13 +967,15 @@ function renderActionGames() {
           </table>
         </div>
 
-        <button onclick="saveActionGameResults('${game.id}')">
+        <button onclick="saveActionGameResults('${game.id}')"
+          ${isPublished ? "disabled" : ""}>
           SAVE GAME RESULTS
         </button>
 
         <button class="secondary"
           onclick="deleteActionGame('${game.id}', '${escapeHtml(game.game_name)}')"
-          style="margin-left:8px;">
+          style="margin-left:8px;"
+          ${isPublished ? "disabled" : ""}>
           DELETE GAME
         </button>
 
@@ -1240,6 +1267,23 @@ async function saveActionRankingOverride() {
 }
 
 async function addActionGame() {
+  const { data: publication, error: publicationError } = await db
+    .from("published_results")
+    .select("is_published")
+    .eq("result_key", "action")
+    .maybeSingle();
+
+  if (publicationError) {
+    message("Unable to verify ACTION publication status: " + publicationError.message);
+    return;
+  }
+
+  if (publication?.is_published === true) {
+    message("ACTION is already published. Unpublish it before adding games.");
+    await loadActionGames();
+    return;
+  }
+
   const gameName = prompt("Enter the ACTION game name:");
 
   if (!gameName || !gameName.trim()) return;
@@ -1303,6 +1347,23 @@ async function loadActionGameResults(gameId) {
 
 
 async function saveActionGameResults(gameId) {
+  const { data: publication, error: publicationError } = await db
+    .from("published_results")
+    .select("is_published")
+    .eq("result_key", "action")
+    .maybeSingle();
+
+  if (publicationError) {
+    message("Unable to verify ACTION publication status: " + publicationError.message);
+    return;
+  }
+
+  if (publication?.is_published === true) {
+    message("ACTION is already published. Unpublish it before editing results.");
+    await loadActionGames();
+    return;
+  }
+
   const placements = teams.map(team => {
     const selector = $(
       `action-placement-${gameId}-${team.id}`
@@ -1354,6 +1415,23 @@ await loadActionOverrideStatus();
 
 
 async function deleteActionGame(gameId, gameName) {
+  const { data: publication, error: publicationError } = await db
+    .from("published_results")
+    .select("is_published")
+    .eq("result_key", "action")
+    .maybeSingle();
+
+  if (publicationError) {
+    message("Unable to verify ACTION publication status: " + publicationError.message);
+    return;
+  }
+
+  if (publication?.is_published === true) {
+    message("ACTION is already published. Unpublish it before deleting games.");
+    await loadActionGames();
+    return;
+  }
+
   const confirmed = confirm(
     `Are you sure you want to delete "${gameName}"?\n\n` +
     "All saved team placements and game points for this game " +
@@ -1440,7 +1518,8 @@ async function loadCategoryResults(categoryKey) {
                   <td>
                     <select
                       id="category-placement-${categoryKey}-${team.id}"
-                      onchange="updateCategoryPoints('${categoryKey}')">
+                      onchange="updateCategoryPoints('${categoryKey}')"
+                      ${isPublished ? "disabled" : ""}>
                       <option value="">Select</option>
                       <option value="1" ${placement === 1 ? "selected" : ""}>1st</option>
                       <option value="2" ${placement === 2 ? "selected" : ""}>2nd</option>
@@ -1458,7 +1537,9 @@ async function loadCategoryResults(categoryKey) {
         </table>
       </div>
 
-      <button onclick="saveCategoryResults('${categoryKey}')">
+      <button
+        onclick="saveCategoryResults('${categoryKey}')"
+        ${isPublished ? "disabled" : ""}>
         SAVE ${categoryKey.toUpperCase()} RESULTS
       </button>
 
@@ -1517,6 +1598,23 @@ function updateCategoryPoints(categoryKey) {
 
 
 async function saveCategoryResults(categoryKey) {
+  const { data: publication, error: publicationError } = await db
+    .from("published_results")
+    .select("is_published")
+    .eq("result_key", categoryKey)
+    .maybeSingle();
+
+  if (publicationError) {
+    message("Unable to verify publication status: " + publicationError.message);
+    return;
+  }
+
+  if (publication?.is_published === true) {
+    message(`${categoryKey.toUpperCase()} is already published. Unpublish it before editing results.`);
+    await loadCategoryResults(categoryKey);
+    return;
+  }
+
   const placements = teams.map(team => {
     const selector = $(
       `category-placement-${categoryKey}-${team.id}`
@@ -1897,19 +1995,37 @@ async function loadFinaleOverrideStatus() {
     const [
       { data: submissions, error: submissionError },
       { data: roles, error: roleError },
-      { data: rows, error: scoreError }
+      { data: rows, error: scoreError },
+      { data: publication, error: publicationError }
     ] = await Promise.all([
       db.from("finale_judge_submissions")
         .select("judge_id, status, submitted_at, reopened_at"),
       db.from("app_user_roles")
         .select("user_id, role"),
       db.from("finale_scores")
-        .select("judge_id, team_id, performance_score, creativity_score, impact_score")
+        .select("judge_id, team_id, performance_score, creativity_score, impact_score"),
+      db.from("published_results")
+        .select("is_published")
+        .eq("result_key", "finale")
+        .maybeSingle()
     ]);
 
     if (submissionError) throw submissionError;
     if (roleError) throw roleError;
     if (scoreError) throw scoreError;
+    if (publicationError) throw publicationError;
+
+    const isPublished = publication?.is_published === true;
+
+    const { data: publication, error: publicationError } = await db
+      .from("published_results")
+      .select("is_published")
+      .eq("result_key", "finale")
+      .maybeSingle();
+
+    if (publicationError) throw publicationError;
+
+    const isPublished = publication?.is_published === true;
 
     const judgeRoles = ["judge_a", "judge_b"];
 
@@ -2017,7 +2133,8 @@ async function loadFinaleOverrideStatus() {
               <tr>
                 <td>${escapeHtml(team.team_name)}</td>
                 <td>
-                  <select id="finale-override-${team.id}">
+                  <select id="finale-override-${team.id}"
+                    ${isPublished ? "disabled" : ""}>
                     <option value="">Select</option>
                     <option value="1">1st</option>
                     <option value="2">2nd</option>
@@ -2039,9 +2156,11 @@ async function loadFinaleOverrideStatus() {
         rows="3"
         placeholder="Explain the reason for the final ranking..."
         style="width:100%; margin-top:8px;"
+        ${isPublished ? "disabled" : ""}
       ></textarea>
 
-      <button onclick="saveFinaleRankingOverride()">
+      <button onclick="saveFinaleRankingOverride()"
+        ${isPublished ? "disabled" : ""}>
         SAVE FINAL FINALE RANKING
       </button>
     `;
@@ -2054,6 +2173,23 @@ async function loadFinaleOverrideStatus() {
 
 
 async function saveFinaleRankingOverride() {
+  const { data: publication, error: publicationError } = await db
+    .from("published_results")
+    .select("is_published")
+    .eq("result_key", "finale")
+    .maybeSingle();
+
+  if (publicationError) {
+    message("Unable to verify FINALE publication status: " + publicationError.message);
+    return;
+  }
+
+  if (publication?.is_published === true) {
+    message("FINALE is already published. Unpublish it before editing the ranking.");
+    await loadFinaleOverrideStatus();
+    return;
+  }
+
   const reason = $("finaleOverrideReason")?.value.trim();
 
   if (!reason) {
@@ -2162,20 +2298,29 @@ async function loadAdmin() {
       { data: submissions, error: submissionError },
       { data: rows, error: scoreError },
       { data: teamRows, error: teamError },
-      { data: roles, error: roleError }
+      { data: roles, error: roleError },
+      { data: finalePublication, error: finalePublicationError }
     ] = await Promise.all([
       db.from("finale_judge_submissions").select("*"),
       db.from("finale_scores").select("*"),
       db.from("teams")
         .select("*")
         .order("performance_order", { ascending: true }),
-      db.from("app_user_roles").select("user_id, role")
+      db.from("app_user_roles").select("user_id, role"),
+      db.from("published_results")
+        .select("is_published")
+        .eq("result_key", "finale")
+        .maybeSingle()
     ]);
 
     if (submissionError) throw submissionError;
     if (scoreError) throw scoreError;
     if (teamError) throw teamError;
     if (roleError) throw roleError;
+    if (finalePublicationError) throw finalePublicationError;
+
+    const finaleIsPublished =
+      finalePublication?.is_published === true;
 
     const teamMap = Object.fromEntries(
       (teamRows || []).map(team => [team.id, teamName(team)])
@@ -2275,15 +2420,18 @@ adminTeamOrder = [...orderedTeams];
             <strong style="flex:1;">${escapeHtml(team.team_name)}</strong>
             <button class="secondary"
               onclick="moveTeam(${index}, -1)"
-              ${index === 0 ? "disabled" : ""}>↑</button>
+              ${finaleIsPublished || index === 0 ? "disabled" : ""}>↑</button>
             <button class="secondary"
               onclick="moveTeam(${index}, 1)"
-              ${index === orderedTeams.length - 1 ? "disabled" : ""}>↓</button>
+              ${finaleIsPublished || index === orderedTeams.length - 1 ? "disabled" : ""}>↓</button>
           </div>
         `).join("")}
       </div>
 
-      <button onclick="saveTeamOrder()">SAVE PERFORMANCE ORDER</button>
+<button onclick="saveTeamOrder()"
+  ${finaleIsPublished ? "disabled" : ""}>
+  SAVE PERFORMANCE ORDER
+</button>
 
       <h3>JUDGE SUBMISSION STATUS</h3>
       <div class="table-wrap">
