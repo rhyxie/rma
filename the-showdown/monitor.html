@@ -772,30 +772,28 @@ td.total {
   }
 }
 
-/* DESKTOP AND LARGE MONITOR FULLSCREEN FIT */
+
+/* DESKTOP VIEWPORT-ADAPTIVE MONITOR LAYOUT */
 @media (min-width: 701px) {
 
-  html:fullscreen {
+  html,
+  body {
     width: 100%;
     height: 100%;
-    overflow: hidden !important;
+    min-height: 0;
   }
 
-  html:fullscreen body {
+  body {
+    padding: 0;
+    margin: 0;
+    overflow: hidden;
+  }
+
+  main.monitor {
     width: 100%;
     height: 100dvh;
     min-height: 0;
     max-height: 100dvh;
-    padding: 0;
-    margin: 0;
-    overflow: hidden !important;
-  }
-
-  html:fullscreen main.monitor {
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    max-height: 100%;
     max-width: none;
     margin: 0;
     padding: clamp(5px, 1vh, 16px) clamp(10px, 2vw, 32px);
@@ -811,61 +809,61 @@ td.total {
     overflow: hidden;
   }
 
-  html:fullscreen main.monitor > * {
+  main.monitor > * {
     min-height: 0;
   }
 
-  html:fullscreen header {
+  header {
     padding: clamp(2px, 0.7vh, 10px) 8px;
     margin: 0;
   }
 
-  html:fullscreen .eyebrow {
+  .eyebrow {
     font-size: clamp(8px, 1.1vh, 13px);
     letter-spacing: 3px;
   }
 
-  html:fullscreen header h1 {
+  header h1 {
     font-size: clamp(26px, 5vh, 64px);
     margin: 2px 0;
     line-height: 1;
   }
 
-  html:fullscreen .event-name {
+  .event-name {
     font-size: clamp(9px, 1.5vh, 18px);
     letter-spacing: 2px;
   }
 
-  html:fullscreen .section-heading {
+  .section-heading {
     margin: 0;
     padding: 0;
   }
 
-  html:fullscreen .section-heading h2 {
+  .section-heading h2 {
     font-size: clamp(17px, 3vh, 36px);
     margin: 0;
     line-height: 1.1;
   }
 
-  html:fullscreen .category-status {
+  .category-status {
     margin: 0;
     gap: clamp(3px, 0.5vw, 10px);
     align-content: center;
   }
 
-  html:fullscreen .status-item {
+  .status-item {
     padding: clamp(3px, 0.6vh, 9px) clamp(5px, 0.8vw, 14px);
     font-size: clamp(7px, 1vh, 12px);
   }
 
-  html:fullscreen .table-wrap {
+  .table-wrap {
     width: 100%;
     height: 100%;
     min-height: 0;
     overflow: hidden;
   }
 
-  html:fullscreen table {
+  table {
     width: 100%;
     height: 100%;
     min-width: 0;
@@ -873,47 +871,47 @@ td.total {
     border-collapse: collapse;
   }
 
-html:fullscreen thead {
-  height: 12%;
-}
+  thead {
+    height: 12%;
+  }
 
-html:fullscreen tbody tr {
-  height: 22%;
-}
+  tbody tr {
+    height: 22%;
+  }
 
-  html:fullscreen th {
+  th {
     padding: clamp(2px, 0.7vh, 10px) 4px;
     font-size: clamp(8px, 1.4vh, 16px);
     line-height: 1.1;
   }
 
-  html:fullscreen td {
+  td {
     padding: clamp(2px, 1vh, 14px) 4px;
     font-size: clamp(13px, 2.2vh, 24px) !important;
     line-height: 1.05;
     white-space: nowrap;
   }
 
-  html:fullscreen td.team {
+  td.team {
     font-size: clamp(14px, 2.5vh, 27px) !important;
   }
 
-  html:fullscreen td.rank {
+  td.rank {
     font-size: clamp(15px, 2.6vh, 30px) !important;
   }
 
-  html:fullscreen td:not(.team):not(.rank),
-  html:fullscreen td.total {
+  td:not(.team):not(.rank),
+  td.total {
     font-size: clamp(16px, 3.2vh, 42px) !important;
   }
 
-  html:fullscreen .awaiting {
+  .awaiting {
     font-size: clamp(7px, 0.9vh, 10px);
     margin-top: 2px;
   }
 
-  html:fullscreen #loadStatus,
-  html:fullscreen .footer {
+  #loadStatus,
+  .footer {
     margin: 0;
     padding: 0;
     font-size: clamp(7px, 1vh, 12px);
