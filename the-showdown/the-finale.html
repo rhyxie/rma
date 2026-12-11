@@ -2446,7 +2446,8 @@ adminTeamOrder = [...orderedTeams];
           <td>
             ${submission?.status === "submitted"
               ? `<button class="secondary"
-                   onclick="reopenSubmission('${judge.user_id}', '${label}')">
+                   onclick="reopenSubmission('${judge.user_id}', '${label}')"
+                   ${finaleIsPublished ? "disabled" : ""}>
                    REOPEN
                  </button>`
               : "—"}
@@ -2560,13 +2561,26 @@ adminTeamOrder = [...orderedTeams];
 }
 
 async function reopenSubmission(judgeId, judgeLabel) {
-  const confirmed = confirm(
-    "Reopen " + judgeLabel + "'s FINALE submission? This will unlock their scores for editing."
-  );
-
-  if (!confirmed) return;
-
   try {
+    const { data: publication, error: publicationError } = await db
+      .from("published_results")
+      .select("is_published")
+      .eq("result_key", "finale")
+      .maybeSingle();
+
+    if (publicationError) throw publicationError;
+
+    if (publication?.is_published === true) {
+      message("FINALE is already published. Reopening judge submissions is locked.");
+      return;
+    }
+
+    const confirmed = confirm(
+      "Reopen " + judgeLabel + "'s FINALE submission? This will unlock their scores for editing."
+    );
+
+    if (!confirmed) return;
+
     const { error } = await db.rpc(
       "admin_reopen_finale_submission",
       { p_judge_id: judgeId }
