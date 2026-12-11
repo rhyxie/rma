@@ -377,12 +377,16 @@ td.total {
 
 
 /* MOBILE MONITOR OPTIMIZATION */
+/* Hide fullscreen button on desktop */
 #fullscreenButton {
-  display: none;
+  display: none !important;
 }
 
-/* Show fullscreen button on mobile touch devices only */
-@media (max-width: 700px) and (pointer: coarse) {
+/* Show fullscreen button on mobile-sized screens */
+@media screen and (max-width: 700px) {
+  #fullscreenButton {
+    display: block !important;
+  }
 
   #fullscreenButton {
     display: block !important;
