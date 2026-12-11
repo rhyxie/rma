@@ -1477,16 +1477,6 @@ async function loadCategoryResults(categoryKey) {
 
     if (error) throw error;
 
-    const { data: publication, error: publicationError } = await db
-      .from("published_results")
-      .select("is_published")
-      .eq("result_key", categoryKey)
-      .maybeSingle();
-
-    if (publicationError) throw publicationError;
-
-    const isPublished = publication?.is_published === true;
-
     const saved = Object.fromEntries(
       (data || []).map(row => [row.team_id, row.placement])
     );
