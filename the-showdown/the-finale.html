@@ -684,7 +684,7 @@ async function loadActionPublishStatus() {
       db
         .from("action_team_standings")
         .select(
-          "team_id, total_games, games_played, action_rank, action_championship_points"
+          "team_id, total_games, games_played, action_rank, action_championship_points, tie_pending, is_override_active"
         )
     ]);
 
@@ -695,14 +695,22 @@ async function loadActionPublishStatus() {
       publishResult.data?.is_published === true;
 
     const standings = standingsResult.data || [];
-
     const totalGames = standings[0]?.total_games || 0;
 
-    const isReady =
+    const isComplete =
       standings.length === 4 &&
       totalGames > 0 &&
       standings.every(team =>
-        team.games_played === totalGames &&
+        team.games_played === totalGames
+      );
+
+    const hasPendingTie =
+      standings.some(team => team.tie_pending === true);
+
+    const isReady =
+      isComplete &&
+      !hasPendingTie &&
+      standings.every(team =>
         team.action_rank !== null &&
         team.action_championship_points !== null
       );
@@ -720,7 +728,9 @@ async function loadActionPublishStatus() {
 
     } else if (isReady) {
       status.textContent =
-        "READY — All ACTION games have complete results.";
+        standings.some(team => team.is_override_active)
+          ? "READY — ACTION ranking finalized using Admin override."
+          : "READY — All ACTION games have complete results.";
 
       buttons.innerHTML = `
         <button class="secondary"
@@ -730,13 +740,15 @@ async function loadActionPublishStatus() {
       `;
 
     } else {
-      status.textContent = totalGames === 0
+      status.textContent = !totalGames
         ? "NOT READY — No ACTION games have been created."
-        : "NOT READY — Complete all four team results for every ACTION game before publishing.";
+        : !isComplete
+          ? "NOT READY — Complete all four team results for every ACTION game."
+          : "TIE — Admin must record the judges' agreed ACTION ranking before publishing.";
 
       buttons.innerHTML = `
         <button class="secondary" disabled>
-          ACTION SCORES INCOMPLETE
+          ACTION RESULTS NOT READY
         </button>
       `;
     }
@@ -772,8 +784,8 @@ async function loadActionGames() {
     renderActionGames();
 
     await loadActionPublishStatus();
-
     await loadActionStandings();
+    await loadActionOverrideStatus();
 
   } catch (error) {
     container.textContent =
@@ -945,6 +957,198 @@ async function loadActionStandings() {
   }
 }
 
+async function loadActionOverrideStatus() {
+  const status = $("actionOverrideStatus");
+  const manager = $("actionOverrideManager");
+
+  if (!status || !manager) return;
+
+  status.textContent = "Checking ACTION ranking and tie status...";
+  manager.innerHTML = "";
+
+  try {
+    const { data, error } = await db
+      .from("action_team_standings")
+      .select(
+        "team_id, team_name, total_games, games_played, tie_pending, is_override_active"
+      );
+
+    if (error) throw error;
+
+    const standings = data || [];
+
+    if (standings.length !== 4) {
+      status.textContent =
+        "OVERRIDE LOCKED — Four team standings are required.";
+      return;
+    }
+
+    const totalGames = standings[0]?.total_games || 0;
+
+    if (
+      totalGames === 0 ||
+      !standings.every(team =>
+        team.games_played === totalGames
+      )
+    ) {
+      status.textContent =
+        "OVERRIDE LOCKED — Complete all four teams' results for every ACTION game first.";
+      return;
+    }
+
+    const hasTie = standings.some(
+      team => team.tie_pending === true
+    );
+
+    const hasActiveOverride = standings.some(
+      team => team.is_override_active === true
+    );
+
+    if (!hasTie && !hasActiveOverride) {
+      status.textContent =
+        "NO REMAINING TIE — ACTION rankings are automatically finalized.";
+      return;
+    }
+
+    if (!hasTie && hasActiveOverride) {
+      status.textContent =
+        "ADMIN OVERRIDE ACTIVE — The agreed ACTION ranking is official.";
+    } else {
+      status.textContent =
+        "TIE CONFIRMED — Both judges must verbally agree on the final ranking before Admin records it.";
+    }
+
+    manager.innerHTML = `
+      <p><strong>MANUAL ACTION RANKING OVERRIDE</strong></p>
+
+      <p class="notice">
+        Enter the final placements agreed upon by both judges.
+        Original ACTION game results will remain unchanged.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>TEAM</th>
+              <th>FINAL PLACEMENT</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${teams.map(team => `
+              <tr>
+                <td>${escapeHtml(team.team_name)}</td>
+                <td>
+                  <select id="action-override-${team.id}">
+                    <option value="">Select</option>
+                    <option value="1">1st</option>
+                    <option value="2">2nd</option>
+                    <option value="3">3rd</option>
+                    <option value="4">4th</option>
+                  </select>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+
+      <label for="actionOverrideReason">
+        REASON FOR MANUAL RANKING
+      </label>
+
+      <textarea
+        id="actionOverrideReason"
+        rows="3"
+        placeholder="Explain the reason for the final ranking..."
+        style="width:100%; margin-top:8px;"
+      ></textarea>
+
+      <button onclick="saveActionRankingOverride()">
+        SAVE FINAL ACTION RANKING
+      </button>
+    `;
+
+  } catch (error) {
+    status.textContent =
+      "Unable to check ACTION override eligibility: " +
+      error.message;
+  }
+}
+
+async function saveActionRankingOverride() {
+  const reason = $("actionOverrideReason")?.value.trim();
+
+  if (!reason) {
+    alert("Please provide the reason for the ACTION ranking override.");
+    return;
+  }
+
+  const teamIds = [];
+  const placements = [];
+
+  for (const team of teams) {
+    const placement = Number(
+      $(`action-override-${team.id}`)?.value
+    );
+
+    if (!placement || placement < 1 || placement > 4) {
+      alert(`Please select a placement for ${team.team_name}.`);
+      return;
+    }
+
+    teamIds.push(team.id);
+    placements.push(placement);
+  }
+
+  if (new Set(placements).size !== 4) {
+    alert("Each team must have a unique placement from 1st to 4th.");
+    return;
+  }
+
+  if (!confirm(
+    "Save these four agreed ACTION placements as the official ranking? Original game results will remain unchanged."
+  )) {
+    return;
+  }
+
+  const status = $("actionOverrideStatus");
+  const manager = $("actionOverrideManager");
+
+  try {
+    if (status) {
+      status.textContent = "Saving final ACTION ranking...";
+    }
+
+    const { error } = await db.rpc(
+      "admin_save_action_ranking_override",
+      {
+        p_team_ids: teamIds,
+        p_placements: placements,
+        p_reason: reason
+      }
+    );
+
+    if (error) throw error;
+
+    alert("Final ACTION ranking override saved successfully.");
+
+    await loadActionStandings();
+    await loadActionOverrideStatus();
+    await loadActionPublishStatus();
+
+  } catch (error) {
+    if (status) {
+      status.textContent =
+        "Unable to save ACTION override: " + error.message;
+    }
+
+    if (manager) {
+      console.error("ACTION override error:", error);
+    }
+  }
+}
+
 async function addActionGame() {
   const gameName = prompt("Enter the ACTION game name:");
 
@@ -1047,10 +1251,11 @@ async function saveActionGameResults(gameId) {
 
     if (error) throw error;
 
-    message("ACTION game results saved successfully.");
+message("ACTION game results saved successfully.");
 
-    await loadActionStandings();
-    await loadActionPublishStatus();
+await loadActionStandings();
+await loadActionPublishStatus();
+await loadActionOverrideStatus();
 
   } catch (error) {
     message("Unable to save game results: " + error.message);
@@ -1941,6 +2146,23 @@ adminTeamOrder = [...orderedTeams];
             Checking publication status...
           </div>
           <div id="actionPublishButtons"></div>
+
+<div id="actionOverrideControls" style="margin-top:20px;">
+  <h3>ACTION RANKING OVERRIDE</h3>
+
+  <p class="notice">
+    If the ACTION ranking remains tied, both judges must first
+    verbally agree on the final ranking. Admin will then record
+    the agreed placements here. Original game results remain unchanged.
+  </p>
+
+  <div id="actionOverrideStatus" class="status">
+    Checking ACTION override eligibility...
+  </div>
+
+  <div id="actionOverrideManager"></div>
+</div>
+
         </div>
       </div>
 
@@ -2099,6 +2321,7 @@ adminTeamOrder = [...orderedTeams];
 
     await loadMonitorDisplayStatus();
     await loadActionGames();
+    await loadActionOverrideStatus();
     await loadCategoryResults("lights");
     await loadCategoryResults("camera");
     await loadFinaleOverrideStatus();
