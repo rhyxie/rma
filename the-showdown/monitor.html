@@ -772,6 +772,123 @@ td.total {
   }
 }
 
+
+/* DESKTOP AND LARGE MONITOR FULLSCREEN FIT */
+@media (min-width: 701px) {
+
+  html:fullscreen,
+  html:fullscreen body {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  html:fullscreen body {
+    padding: 0;
+  }
+
+  html:fullscreen main.monitor {
+    width: 100%;
+    height: 100dvh;
+    max-width: none;
+    margin: 0;
+    padding: clamp(8px, 1.5vh, 20px) clamp(12px, 2vw, 32px);
+    display: grid;
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+    gap: clamp(3px, 0.7vh, 10px);
+    overflow: hidden;
+  }
+
+  html:fullscreen header {
+    padding: clamp(3px, 1vh, 12px) 8px;
+    margin: 0;
+  }
+
+  html:fullscreen .eyebrow {
+    font-size: clamp(9px, 1.2vh, 13px);
+    letter-spacing: 3px;
+  }
+
+  html:fullscreen header h1 {
+    font-size: clamp(30px, 5vh, 64px);
+    margin: 3px 0;
+    line-height: 1.05;
+  }
+
+  html:fullscreen .event-name {
+    font-size: clamp(10px, 1.6vh, 18px);
+    letter-spacing: 2px;
+  }
+
+  html:fullscreen .section-heading {
+    margin: 2px 0;
+  }
+
+  html:fullscreen .section-heading h2 {
+    font-size: clamp(20px, 3vh, 36px);
+    margin: 0;
+  }
+
+  html:fullscreen .category-status {
+    margin: 2px 0;
+    gap: clamp(4px, 0.7vw, 10px);
+  }
+
+  html:fullscreen .status-item {
+    padding: clamp(4px, 0.7vh, 9px) clamp(7px, 1vw, 14px);
+    font-size: clamp(8px, 1.1vh, 12px);
+  }
+
+  html:fullscreen .table-wrap {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  html:fullscreen table {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    table-layout: fixed;
+  }
+
+  html:fullscreen th {
+    padding: clamp(5px, 1vh, 12px) 5px;
+    font-size: clamp(10px, 1.5vh, 16px);
+  }
+
+  html:fullscreen td {
+    padding: clamp(5px, 1.5vh, 18px) 5px;
+    font-size: clamp(15px, 2.2vh, 24px) !important;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  html:fullscreen td.team {
+    font-size: clamp(17px, 2.7vh, 29px) !important;
+  }
+
+  html:fullscreen td.rank {
+    font-size: clamp(18px, 2.8vh, 30px) !important;
+  }
+
+  html:fullscreen td:not(.team):not(.rank),
+  html:fullscreen td.total {
+    font-size: clamp(20px, 3.5vh, 42px) !important;
+    text-shadow: 0 0 12px rgba(255, 255, 255, .35);
+  }
+
+  html:fullscreen #loadStatus,
+  html:fullscreen .footer {
+    margin: 1px 0;
+    padding: 0;
+    font-size: clamp(8px, 1.1vh, 12px);
+    line-height: 1.1;
+  }
+}
+
   </style>
 </head>
 
