@@ -1717,7 +1717,7 @@ async function publishCategory(categoryKey) {
     if (categoryKey === "action") {
       await loadActionPublishStatus();
     } else if (categoryKey === "finale") {
-      await loadFinalePublishStatus();
+      await loadAdmin();
     } else {
       await loadCategoryResults(categoryKey);
     }
@@ -1794,7 +1794,7 @@ async function unpublishCategory(categoryKey) {
     if (categoryKey === "action") {
       await loadActionPublishStatus();
     } else if (categoryKey === "finale") {
-      await loadFinalePublishStatus();
+      await loadAdmin();
     } else {
       await loadCategoryResults(categoryKey);
     }
