@@ -726,7 +726,6 @@ async function loadMonitorDisplayMode() {
 
   // Refresh published results every 15 seconds.
   setInterval(loadPublicStandings, 15000);
-</script>
 
 function toggleMonitorFullscreen() {
   const button = document.getElementById("fullscreenButton");
@@ -753,6 +752,8 @@ document.addEventListener("fullscreenchange", () => {
       : "FULL SCREEN";
   }
 });
+
+</script>
 
 </body>
 </html>
