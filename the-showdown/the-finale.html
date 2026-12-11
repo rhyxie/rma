@@ -1470,6 +1470,16 @@ async function loadCategoryResults(categoryKey) {
   if (!container) return;
 
   try {
+    const { data: publication, error: publicationError } = await db
+      .from("published_results")
+      .select("is_published")
+      .eq("result_key", categoryKey)
+      .maybeSingle();
+
+    if (publicationError) throw publicationError;
+
+    const isPublished = publication?.is_published === true;
+
     const { data, error } = await db
       .from("category_results")
       .select("team_id, placement")
@@ -1792,7 +1802,7 @@ async function unpublishCategory(categoryKey) {
     message(`${categoryName} results unpublished successfully.`);
 
     if (categoryKey === "action") {
-      await oadAdmin();
+      await loadAdmin();
     } else if (categoryKey === "finale") {
       await loadAdmin();
     } else {
