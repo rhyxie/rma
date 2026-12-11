@@ -145,6 +145,31 @@
         OPEN PUBLIC STANDINGS ↗
         </a>
       </p>
+      <div class="section-box">
+        <h3>PUBLIC MONITOR DISPLAY</h3>
+        <p class="notice">
+          Choose what visitors see on the public monitor.
+        </p>
+
+        <div id="monitorDisplayStatus" class="status">
+          Loading monitor display setting...
+        </div>
+
+        <button
+          type="button"
+          class="secondary"
+          onclick="setMonitorDisplayMode('standings')">
+          SHOW CURRENT STANDINGS
+        </button>
+
+        <button
+          type="button"
+          class="secondary"
+          onclick="setMonitorDisplayMode('champion')">
+          SHOW CHAMPION
+        </button>
+      </div>
+
       <p class="notice">Judge submissions and score review.</p>
       <div id="adminContent">Loading judge records…</div>
       <button class="secondary" onclick="loadAdmin()">REFRESH</button>
@@ -1786,6 +1811,55 @@ async function saveFinaleRankingOverride() {
   }
 }
 
+async function loadMonitorDisplayStatus() {
+  const status = $("monitorDisplayStatus");
+  if (!status) return;
+
+  try {
+    const { data, error } = await db
+      .from("monitor_settings")
+      .select("display_mode")
+      .eq("id", 1)
+      .single();
+
+    if (error) throw error;
+
+    status.textContent =
+      "CURRENT MONITOR DISPLAY: " +
+      (data.display_mode === "champion"
+        ? "CHAMPION ANNOUNCEMENT"
+        : "CURRENT STANDINGS");
+
+  } catch (error) {
+    status.textContent =
+      "Unable to load monitor display: " + error.message;
+  }
+}
+
+async function setMonitorDisplayMode(mode) {
+  const status = $("monitorDisplayStatus");
+
+  if (!["standings", "champion"].includes(mode)) return;
+
+  try {
+    if (status) status.textContent = "UPDATING MONITOR DISPLAY...";
+
+    const { error } = await db.rpc(
+      "admin_set_monitor_display_mode",
+      { p_mode: mode }
+    );
+
+    if (error) throw error;
+
+    await loadMonitorDisplayStatus();
+
+  } catch (error) {
+    if (status) {
+      status.textContent =
+        "Unable to update monitor display: " + error.message;
+    }
+  }
+}
 
 async function loadAdmin() {
   try {
@@ -2023,6 +2097,7 @@ adminTeamOrder = [...orderedTeams];
     await loadTeams();
     $("adminContent").innerHTML = html;
 
+    await loadMonitorDisplayStatus();
     await loadActionGames();
     await loadCategoryResults("lights");
     await loadCategoryResults("camera");
