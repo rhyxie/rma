@@ -2281,40 +2281,44 @@ adminTeamOrder = [...orderedTeams];
 
 
     html += `
-      <div class="section-box" style="margin-top:20px;">
-        <h3>FINALE — ADMIN RANKING OVERRIDE</h3>
 
-        <p class="notice">
-          If both judges' submitted scores result in a tie, the judges
-          may discuss and agree on the final ranking verbally.
-          Admin can then record the agreed ranking here without
-          changing the original judge scores.
-        </p>
+<div class="section-box" style="margin-top:20px;">
 
-        <div id="finaleOverrideStatus" class="status">
-          Checking FINALE ranking and judge submissions...
-        </div>
+  <h3>OFFICIAL FINALE STANDINGS</h3>
 
-        <h3>OFFICIAL FINALE STANDINGS</h3>
+  <div id="finaleOfficialStandings">
+    Loading official FINALE standings...
+  </div>
 
-        <div id="finaleOfficialStandings">
-          Loading official FINALE standings...
-        </div>
+  <h3>FINALE — ADMIN RANKING OVERRIDE</h3>
 
-        <div id="finaleOverrideManager">
-          Loading override controls...
-        </div>
-        <div class="team-card" style="margin-top:20px;">
-          <h3>FINALE RESULTS PUBLICATION</h3>
+  <p class="notice">
+    If both judges' submitted scores result in a tie, the judges
+    may discuss and agree on the final ranking verbally.
+    Admin can then record the agreed ranking here without
+    changing the original judge scores.
+  </p>
 
-          <div id="finalePublishStatus">
-            Checking publication status...
-          </div>
+  <div id="finaleOverrideStatus" class="status">
+    Checking FINALE ranking and judge submissions...
+  </div>
 
-          <div id="finalePublishButtons"></div>
-        </div>
-      </div>
-    `;
+  <div id="finaleOverrideManager">
+    Loading override controls...
+  </div>
+
+  <div class="team-card" style="margin-top:20px;">
+    <h3>FINALE RESULTS PUBLICATION</h3>
+
+    <div id="finalePublishStatus">
+      Checking publication status...
+    </div>
+
+    <div id="finalePublishButtons"></div>
+  </div>
+
+</div>
+`;
 
 
     html += `</div>`;
