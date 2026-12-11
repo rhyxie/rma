@@ -2007,16 +2007,6 @@ async function loadFinaleOverrideStatus() {
 
     const isPublished = publication?.is_published === true;
 
-    const { data: publication, error: publicationError } = await db
-      .from("published_results")
-      .select("is_published")
-      .eq("result_key", "finale")
-      .maybeSingle();
-
-    if (publicationError) throw publicationError;
-
-    const isPublished = publication?.is_published === true;
-
     const judgeRoles = ["judge_a", "judge_b"];
 
     const judgesReady = judgeRoles.every(role => {
