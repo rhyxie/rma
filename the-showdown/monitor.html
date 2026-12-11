@@ -76,14 +76,26 @@
       animation-delay: -0.16s;
     }
 
-    @keyframes santa-cross {
-      from {
-        transform: translateX(-110%);
-      }
-      to {
-        transform: translateX(110vw);
-      }
-    }
+@keyframes santa-cross {
+  0% {
+    transform: translate(-110%, 0) rotate(-3deg);
+  }
+  20% {
+    transform: translate(20vw, -35px) rotate(2deg);
+  }
+  40% {
+    transform: translate(45vw, 15px) rotate(-2deg);
+  }
+  60% {
+    transform: translate(70vw, -30px) rotate(2deg);
+  }
+  80% {
+    transform: translate(95vw, 10px) rotate(-2deg);
+  }
+  100% {
+    transform: translate(110vw, -15px) rotate(2deg);
+  }
+}
 
     @keyframes santa-bounce {
       from {
