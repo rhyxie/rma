@@ -563,48 +563,52 @@
     }
   }
 
-  function renderWinnerIfFinal(published, standings, snapshots) {
-championReady = false;
-winnerBox.style.display = "none";
-winnerName.textContent = "";
-applyMonitorDisplayMode();
+  
+function renderWinnerIfFinal(published, standings, snapshots) {
+  const winnerBox = document.getElementById("winnerAnnouncement");
+  const winnerName = document.getElementById("winnerName");
 
-    winnerBox.style.display = "none";
-    winnerName.textContent = "";
+  if (!winnerBox || !winnerName) return;
 
-    if (!CATEGORIES.every(category => published.has(category))) {
-      return;
-    }
+  championReady = false;
+  winnerBox.style.display = "none";
+  winnerName.textContent = "";
+  applyMonitorDisplayMode();
 
-    const finaleTeams = snapshots.finale?.teams || [];
-
-    const placements = finaleTeams.map(team => Number(team.placement));
-    const validFinale =
-      finaleTeams.length === 4 &&
-      new Set(placements).size === 4 &&
-      placements.every(place => place >= 1 && place <= 4);
-
-    if (!validFinale) {
-      return;
-    }
-
-    const rankedTeams = Object.entries(standings)
-      .map(([team, scores]) => ({ team, ...scores }))
-      .sort((a, b) =>
-        b.total - a.total ||
-        b.firstPlaces - a.firstPlaces ||
-        a.team.localeCompare(b.team)
-      );
-
-    if (!rankedTeams.length) return;
-
-    winnerName.innerHTML =
-      `<span class="team-word">Team</span> ${rankedTeams[0].team}`;
-
-championReady = true;
-applyMonitorDisplayMode();
-createWinnerConfetti();
+  if (!CATEGORIES.every(category => published.has(category))) {
+    return;
   }
+
+  const finaleTeams = snapshots.finale?.teams || [];
+
+  const placements = finaleTeams.map(team => Number(team.placement));
+  const validFinale =
+    finaleTeams.length === 4 &&
+    new Set(placements).size === 4 &&
+    placements.every(place => place >= 1 && place <= 4);
+
+  if (!validFinale) {
+    return;
+  }
+
+  const rankedTeams = Object.entries(standings)
+    .map(([team, scores]) => ({ team, ...scores }))
+    .sort((a, b) =>
+      b.total - a.total ||
+      b.firstPlaces - a.firstPlaces ||
+      a.team.localeCompare(b.team)
+    );
+
+  if (!rankedTeams.length) return;
+
+  winnerName.innerHTML =
+    `<span class="team-word">Team</span> ${rankedTeams[0].team}`;
+
+  championReady = true;
+  applyMonitorDisplayMode();
+  createWinnerConfetti();
+}
+
 
 async function loadMonitorDisplayMode() {
   const { data, error } = await db
