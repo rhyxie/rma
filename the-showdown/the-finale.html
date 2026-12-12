@@ -546,6 +546,7 @@ function updateTotals() {
   });
 }
 
+
 async function loadOfficialJudgeRanks() {
   const { data, error } = await db
     .from("finale_team_standings")
@@ -569,18 +570,19 @@ async function loadOfficialJudgeRanks() {
     ) &&
     new Set(data.map(team => team.final_placement)).size === 4;
 
+  // Keep judge-calculated rankings visible until
+  // all official Finale placements are finalized.
+  if (!ready) return;
+
   teams.forEach(team => {
     const el = $("rank-" + teamKey(team));
     if (!el) return;
 
-    const official = ready
-      ? data.find(row => row.team_id === team.id)
-      : null;
+    const official = data.find(
+      row => row.team_id === team.id
+    );
 
-    if (!official) {
-      el.style.display = "none";
-      return;
-    }
+    if (!official) return;
 
     const rank = official.final_placement;
 
@@ -590,6 +592,7 @@ async function loadOfficialJudgeRanks() {
     el.style.display = "inline-block";
   });
 }
+
 
 
 async function loadJudgeSheet() {
