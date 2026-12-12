@@ -349,14 +349,18 @@ td.total {
 }
 
 .winner-congrats {
-  color: var(--gold);
+  color: #ffffff;
   font-family: Georgia, serif;
-  font-size: clamp(26px, 5vw, 82px);
+  font-size: clamp(23px, 4.7vw, 79px);
   font-weight: 900;
   letter-spacing: 4px;
   line-height: 1.2;
   margin: 0;
-  text-shadow: 3px 3px 6px #000000;
+  -webkit-text-stroke: 2px #ffffff;
+  paint-order: stroke fill;
+  text-shadow:
+    3px 3px 5px #000000,
+    -3px -3px 5px #000000;
 }
 
     @media (max-width: 600px) {
@@ -1451,7 +1455,7 @@ function renderWinnerIfFinal(published, standings, snapshots) {
 
   if (image) {
     winnerBox.style.backgroundImage =
-    `linear-gradient(rgba(0,0,0,0.40), rgba(0,0,0,0.40)), url("https://raw.githubusercontent.com/rhyxie/rma/main/the-showdown/images/${image}?v=2")`;
+      `url("https://raw.githubusercontent.com/rhyxie/rma/main/the-showdown/images/${image}?v=2")`;
 
     winnerBox.style.backgroundSize = "cover";
     winnerBox.style.backgroundPosition = "center";
