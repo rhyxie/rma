@@ -918,6 +918,57 @@ td.total {
     line-height: 1.1;
   }
 }
+
+
+/* PUBLIC MONITOR IMAGE SLIDESHOW */
+#slideshowDisplay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: #180711;
+  z-index: 9000;
+}
+
+body.slideshow-mode {
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+}
+
+body.slideshow-mode .monitor {
+  display: none !important;
+}
+
+body.slideshow-mode #slideshowDisplay {
+  display: block;
+}
+
+body.slideshow-mode #snowLayer,
+body.slideshow-mode #santaFlyby {
+  display: none !important;
+}
+
+.slideshow-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transform: scale(1.025);
+  transition: opacity 1.5s ease, transform 6s ease;
+}
+
+.slideshow-image.active {
+  opacity: 1;
+  transform: scale(1);
+}
+
+
   </style>
 </head>
 
@@ -996,6 +1047,13 @@ td.total {
     </footer>
 
   </main>
+
+
+<div id="slideshowDisplay" aria-label="The Showdown image slideshow">
+  <img id="slideshowImageA" class="slideshow-image active" alt="The Showdown event image">
+  <img id="slideshowImageB" class="slideshow-image" alt="The Showdown event image">
+</div>
+
 
 <script>
 
@@ -1151,6 +1209,70 @@ td.total {
   
   let monitorDisplayMode = "standings";
 
+  // PUBLIC MONITOR SLIDESHOW
+const slideshowImages = [
+  "https://raw.githubusercontent.com/rhyxie/rma/main/the-showdown/images/team_finance.jpg",
+  "https://raw.githubusercontent.com/rhyxie/rma/main/the-showdown/images/judges.png",
+  "https://raw.githubusercontent.com/rhyxie/rma/main/the-showdown/images/team_icons.png",
+  "https://raw.githubusercontent.com/rhyxie/rma/main/the-showdown/images/team_legends.png",
+  "https://raw.githubusercontent.com/rhyxie/rma/main/the-showdown/images/team_royals.png",
+  "https://raw.githubusercontent.com/rhyxie/rma/main/the-showdown/images/team_superstars.png"
+];
+
+let slideshowIndex = 0;
+let slideshowTimer = null;
+let slideshowRunning = false;
+let slideshowActiveLayer = "A";
+
+function startSlideshow() {
+  if (slideshowRunning) return;
+
+  const imageA = document.getElementById("slideshowImageA");
+  const imageB = document.getElementById("slideshowImageB");
+
+  if (!imageA || !imageB) return;
+
+  slideshowRunning = true;
+  slideshowIndex = 0;
+  slideshowActiveLayer = "A";
+
+  imageA.src = slideshowImages[0];
+  imageA.classList.add("active");
+  imageB.classList.remove("active");
+
+  // Preload the remaining images.
+  slideshowImages.forEach((url) => {
+    const preload = new Image();
+    preload.src = url;
+  });
+
+  slideshowTimer = setInterval(() => {
+    const nextIndex = (slideshowIndex + 1) % slideshowImages.length;
+    const nextLayer = slideshowActiveLayer === "A" ? "B" : "A";
+    const nextImage = nextLayer === "A" ? imageA : imageB;
+    const currentImage = nextLayer === "A" ? imageB : imageA;
+
+    nextImage.onload = () => {
+      nextImage.classList.add("active");
+      currentImage.classList.remove("active");
+
+      slideshowIndex = nextIndex;
+      slideshowActiveLayer = nextLayer;
+    };
+
+    nextImage.src = slideshowImages[nextIndex];
+  }, 10000);
+}
+
+function stopSlideshow() {
+  if (slideshowTimer) {
+    clearInterval(slideshowTimer);
+    slideshowTimer = null;
+  }
+
+  slideshowRunning = false;
+}
+
   let championReady = false;
 
   const TEAMS = [
@@ -1167,16 +1289,25 @@ td.total {
     4: 25
   };
 
-  function applyMonitorDisplayMode() {
+function applyMonitorDisplayMode() {
   const championMode =
     monitorDisplayMode === "champion" && championReady;
 
+  const slideshowMode = monitorDisplayMode === "slideshow";
+
   document.body.classList.toggle("champion-mode", championMode);
+  document.body.classList.toggle("slideshow-mode", slideshowMode);
 
   const winnerBox = document.getElementById("winnerAnnouncement");
 
   if (winnerBox) {
     winnerBox.style.display = championMode ? "block" : "none";
+  }
+
+  if (slideshowMode) {
+    startSlideshow();
+  } else {
+    stopSlideshow();
   }
 }
 
