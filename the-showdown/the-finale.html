@@ -1132,6 +1132,21 @@ async function loadActionOverrideStatus() {
   manager.innerHTML = "";
 
   try {
+    const { data: publishedAction, error: publicationError } = await db
+      .from("published_results")
+      .select("result_key")
+      .eq("result_key", "action")
+      .eq("is_published", true)
+      .maybeSingle();
+
+    if (publicationError) throw publicationError;
+
+    if (publishedAction) {
+      status.textContent =
+        "LOCKED — ACTION has already been published. Manual ranking changes are no longer allowed.";
+      return;
+    }
+
     const { data, error } = await db
       .from("action_team_standings")
       .select(
@@ -1281,6 +1296,21 @@ async function saveActionRankingOverride() {
   const manager = $("actionOverrideManager");
 
   try {
+    const { data: publishedAction, error: publicationError } = await db
+      .from("published_results")
+      .select("result_key")
+      .eq("result_key", "action")
+      .eq("is_published", true)
+      .maybeSingle();
+
+    if (publicationError) throw publicationError;
+
+    if (publishedAction) {
+      alert("ACTION is already published. Ranking changes are locked.");
+      await loadActionOverrideStatus();
+      return;
+    }
+
     if (status) {
       status.textContent = "Saving final ACTION ranking...";
     }
