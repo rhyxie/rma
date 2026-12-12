@@ -1798,8 +1798,6 @@ async function publishCategory(categoryKey) {
 }
 
 
-
-
 async function unpublishCategory(categoryKey) {
   const allowedCategories = [
     "lights",
@@ -2271,9 +2269,10 @@ async function saveFinaleRankingOverride() {
 
     if (error) throw error;
 
-    message("Manual FINALE ranking saved successfully.");
+message("Manual FINALE ranking saved successfully.");
 
-    await loadFinaleOverrideStatus();
+await loadFinaleOverrideStatus();
+await loadFinalePublishStatus();
 
   } catch (error) {
     message("Unable to save FINALE ranking: " + error.message);
