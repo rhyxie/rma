@@ -196,6 +196,14 @@
           onclick="setMonitorDisplayMode('champion')">
           SHOW CHAMPION
         </button>
+
+        <button
+          type="button"
+          class="secondary"
+          onclick="setMonitorDisplayMode('slideshow')">
+          SHOW IMAGE SLIDESHOW
+        </button>
+
       </div>
 
       <p class="notice">Judge submissions and score review.</p>
@@ -2245,11 +2253,15 @@ async function loadMonitorDisplayStatus() {
 
     if (error) throw error;
 
+    const labels = {
+      standings: "CURRENT STANDINGS",
+      champion: "CHAMPION ANNOUNCEMENT",
+      slideshow: "IMAGE SLIDESHOW"
+    };
+
     status.textContent =
       "CURRENT MONITOR DISPLAY: " +
-      (data.display_mode === "champion"
-        ? "CHAMPION ANNOUNCEMENT"
-        : "CURRENT STANDINGS");
+      (labels[data.display_mode] || data.display_mode.toUpperCase());
 
   } catch (error) {
     status.textContent =
@@ -2260,7 +2272,7 @@ async function loadMonitorDisplayStatus() {
 async function setMonitorDisplayMode(mode) {
   const status = $("monitorDisplayStatus");
 
-  if (!["standings", "champion"].includes(mode)) return;
+  if (!["standings", "champion", "slideshow"].includes(mode)) return;
 
   try {
     if (status) status.textContent = "UPDATING MONITOR DISPLAY...";
