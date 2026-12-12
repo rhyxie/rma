@@ -805,7 +805,7 @@ td.total {
       minmax(0, 1fr)
       auto
       auto;
-    gap: clamp(2px, 0.5vh, 8px);
+    gap: clamp(8px, 1.2vh, 16px);
     overflow: hidden;
   }
 
@@ -856,55 +856,54 @@ td.total {
     font-size: clamp(7px, 1vh, 12px);
   }
 
-  .table-wrap {
-    width: 100%;
-    height: auto;
-    min-height: 0;
-    align-self: center;
-    overflow: hidden;
-  }
+.table-wrap {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
 
-  table {
-    width: 100%;
-    height: auto;
-    min-width: 0;
-    table-layout: fixed;
-    border-collapse: collapse;
-  }
+table {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
 
-  thead {
-    height: auto;
-  }
+thead {
+  height: 12%;
+}
 
-  tbody tr {
-    height: auto;
-  }
+tbody tr {
+  height: 22%;
+}
 
-  th {
-    padding: clamp(6px, 1vh, 14px) 4px;
-    font-size: clamp(8px, 1.4vh, 16px);
-    line-height: 1.1;
-  }
+th {
+  padding: clamp(8px, 1vh, 14px) 4px;
+  font-size: clamp(11px, 1.6vh, 18px);
+  line-height: 1.2;
+}
 
-  td {
-    padding: clamp(8px, 1.5vh, 20px) 4px;
-    font-size: clamp(13px, 2.2vh, 24px) !important;
-    line-height: 1.05;
-    white-space: nowrap;
-  }
+td {
+  padding: clamp(10px, 1.5vh, 20px) 4px;
+  font-size: clamp(18px, 2.6vh, 30px) !important;
+  line-height: 1.1;
+  white-space: nowrap;
+}
 
-  td.team {
-    font-size: clamp(14px, 2.5vh, 27px) !important;
-  }
+td.team {
+  font-size: clamp(20px, 3vh, 34px) !important;
+}
 
-  td.rank {
-    font-size: clamp(15px, 2.6vh, 30px) !important;
-  }
+td.rank {
+  font-size: clamp(21px, 3vh, 36px) !important;
+}
 
-  td:not(.team):not(.rank),
-  td.total {
-    font-size: clamp(16px, 3.2vh, 42px) !important;
-  }
+td:not(.team):not(.rank),
+td.total {
+  font-size: clamp(24px, 4vh, 44px) !important;
+}
 
   .awaiting {
     font-size: clamp(7px, 0.9vh, 10px);
