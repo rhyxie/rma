@@ -591,50 +591,58 @@ async function loadOfficialJudgeRanks() {
   });
 }
 
-  async function loadJudgeSheet() {
-    try {
-      await loadTeams();
 
-      const { data: submission, error: submissionError } = await db
-        .from("finale_judge_submissions")
-        .select("status, submitted_at")
-        .eq("judge_id", currentUser.id)
-        .maybeSingle();
+async function loadJudgeSheet() {
+  try {
+    await loadTeams();
 
-      if (submissionError) throw submissionError;
-      isSubmitted = submission?.status === "submitted";
+    const { data: submission, error: submissionError } = await db
+      .from("finale_judge_submissions")
+      .select("status, submitted_at")
+      .eq("judge_id", currentUser.id)
+      .maybeSingle();
 
-      const { data, error } = await db
-        .from("finale_scores")
-        .select("*")
-        .eq("judge_id", currentUser.id);
+    if (submissionError) throw submissionError;
+    isSubmitted = submission?.status === "submitted";
 
-      if (error) throw error;
+    const { data, error } = await db
+      .from("finale_scores")
+      .select("*")
+      .eq("judge_id", currentUser.id);
 
-      scores = {};
-      (data || []).forEach(row => {
-        scores[row.team_id] = row;
-      });
+    if (error) throw error;
 
-      renderJudgeCards();
-      await loadOfficialJudgeRanks();
+    scores = {};
+    (data || []).forEach(row => {
+      scores[row.team_id] = row;
+    });
 
-      $("submissionStatus").textContent = isSubmitted
-        ? "SUBMITTED AND LOCKED" +
-          (submission?.submitted_at
-            ? " · " + new Date(submission.submitted_at).toLocaleString()
-            : "")
-        : "DRAFT · Complete all four teams, save, then submit.";
+    renderJudgeCards();
+    await loadOfficialJudgeRanks();
 
-      $("saveButton").disabled = isSubmitted;
-      $("submitButton").disabled = isSubmitted;
-      $("scoreCards").querySelectorAll("input").forEach(input => {
-        input.disabled = isSubmitted;
-      });
-    } catch (error) {
-      message("Unable to load scoring sheet: " + error.message);
-    }
+    $("submissionStatus").textContent = isSubmitted
+      ? "SUBMITTED AND LOCKED" +
+        (submission?.submitted_at
+          ? " · " + new Date(submission.submitted_at).toLocaleString()
+          : "")
+      : "DRAFT · Complete all four teams, save, then submit.";
+
+    // Hide submission buttons once scores are submitted.
+    $("saveButton").classList.toggle("hidden", isSubmitted);
+    $("submitButton").classList.toggle("hidden", isSubmitted);
+
+    $("saveButton").disabled = isSubmitted;
+    $("submitButton").disabled = isSubmitted;
+
+    $("scoreCards").querySelectorAll("input").forEach(input => {
+      input.disabled = isSubmitted;
+    });
+
+  } catch (error) {
+    message("Unable to load scoring sheet: " + error.message);
   }
+}
+
 
 async function saveScores() {
   if (isSubmitted) {
