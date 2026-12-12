@@ -2271,6 +2271,7 @@ async function saveFinaleRankingOverride() {
 
 message("Manual FINALE ranking saved successfully.");
 
+await loadFinaleStandings();
 await loadFinaleOverrideStatus();
 await loadFinalePublishStatus();
 
