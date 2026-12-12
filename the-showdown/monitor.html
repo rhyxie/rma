@@ -319,50 +319,45 @@ td.total {
         radial-gradient(ellipse at center, #542035 0%, #310F20 55%, #180711 100%);
     }
 
-    .winner-content {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      width: 94%;
-      text-align: center;
-      z-index: 2;
-    }
+.winner-content {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 3vh 3vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 2;
+}
 
-    .winner-title {
-      color: var(--gold);
-      font-family: Georgia, serif;
-      font-size: clamp(26px, 4.5vw, 76px);
-      font-weight: 700;
-      letter-spacing: 3px;
-      line-height: 1.2;
-      margin: 0 0 10vh;
-    }
+.winner-title {
+  color: #ffffff;
+  font-family: Georgia, serif;
+  font-size: clamp(24px, 4.2vw, 76px);
+  font-weight: 900;
+  letter-spacing: 3px;
+  line-height: 1.15;
+  white-space: nowrap;
+  margin: 0;
+  -webkit-text-stroke: 2px #ffffff;
+  paint-order: stroke fill;
+  text-shadow:
+    3px 3px 5px #000000,
+    -3px -3px 5px #000000;
+}
 
-    .winner-name {
-      color: var(--gold-light);
-      font-family: Georgia, serif;
-      font-size: clamp(42px, 9vw, 176px);
-      font-weight: 700;
-      letter-spacing: 1px;
-      line-height: 1.15;
-      white-space: nowrap;
-      margin: 0 0 10vh;
-    }
-
-    .winner-name .team-word {
-      font-size: 1em;
-    }
-
-    .winner-congrats {
-      color: var(--gold);
-      font-family: Georgia, serif;
-      font-size: clamp(28px, 5vw, 82px);
-      font-weight: 700;
-      letter-spacing: 4px;
-      line-height: 1.2;
-      margin: 0;
-    }
+.winner-congrats {
+  color: var(--gold);
+  font-family: Georgia, serif;
+  font-size: clamp(26px, 5vw, 82px);
+  font-weight: 900;
+  letter-spacing: 4px;
+  line-height: 1.2;
+  margin: 0;
+  text-shadow: 3px 3px 6px #000000;
+}
 
     @media (max-width: 600px) {
       .winner-title {
@@ -1033,9 +1028,6 @@ body.slideshow-mode #santaFlyby {
 
   <div class="winner-content">
     <h1 class="winner-title">THE SHOWDOWN CHAMPIONS!</h1>
-
-    <div id="winnerName" class="winner-name"></div>
-
     <h2 class="winner-congrats">CONGRATULATIONS!</h2>
   </div>
 </div>
@@ -1413,13 +1405,10 @@ function applyMonitorDisplayMode() {
   
 function renderWinnerIfFinal(published, standings, snapshots) {
   const winnerBox = document.getElementById("winnerAnnouncement");
-  const winnerName = document.getElementById("winnerName");
-
-  if (!winnerBox || !winnerName) return;
+  if (!winnerBox) return;
 
   championReady = false;
   winnerBox.style.display = "none";
-  winnerName.textContent = "";
   winnerBox.style.backgroundImage = "none";
   applyMonitorDisplayMode();
 
@@ -1468,9 +1457,6 @@ function renderWinnerIfFinal(published, standings, snapshots) {
     winnerBox.style.backgroundPosition = "center";
     winnerBox.style.backgroundRepeat = "no-repeat";
   }
-
-  winnerName.innerHTML =
-    `<span class="team-word">Team</span> ${rankedTeams[0].team}`;
 
   championReady = true;
   applyMonitorDisplayMode();
