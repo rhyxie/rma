@@ -499,15 +499,15 @@ function updateTotals() {
 
     const totalElement = $("total-" + id);
 
-    if (valid && total <= 100) {
-      totalElement.textContent = total;
-      totalElement.style.color = "var(--gold)";
+if (valid && total > 0 && total <= 100) {
+  totalElement.textContent = total;
+  totalElement.style.color = "var(--gold)";
 
-      teamTotals.push({ id, total });
-    } else {
-      totalElement.textContent = "Incomplete";
-      totalElement.style.color = "#ff7777";
-    }
+  teamTotals.push({ id, total });
+} else {
+  totalElement.textContent = "Incomplete";
+  totalElement.style.color = "#ff7777";
+}
   });
 
   // Show rankings only when all four teams have complete scores.
@@ -529,28 +529,57 @@ function updateTotals() {
     { background: "#555555", color: "#ffffff" }
   ];
 
-  teamTotals.forEach((team, index) => {
-    const tiedWithPrevious =
-      index > 0 &&
-      team.total === teamTotals[index - 1].total;
-
-    const rank = tiedWithPrevious
-      ? teamTotals[index - 1].rank
-      : index + 1;
-
-    team.rank = rank;
-
-    const rankElement = $("rank-" + team.id);
-
-    if (rankElement) {
-      rankElement.textContent = ordinal[rank - 1] + " PLACE";
-      rankElement.style.background = colors[rank - 1].background;
-      rankElement.style.color = colors[rank - 1].color;
-      rankElement.style.display = "inline-block";
-    }
+  // Live judge scores must never determine official rank badges.
+  teams.forEach(team => {
+    const rankElement = $("rank-" + teamKey(team));
+    if (rankElement) rankElement.style.display = "none";
   });
 }
 
+async function loadOfficialJudgeRanks() {
+  const { data, error } = await db
+    .from("finale_team_standings")
+    .select("team_id, final_placement, is_finalized, tie_pending");
+
+  const ordinal = ["1ST", "2ND", "3RD", "4TH"];
+  const colors = [
+    { background: "#d4af37", color: "#251800" },
+    { background: "#c0c0c0", color: "#202020" },
+    { background: "#cd7f32", color: "#241000" },
+    { background: "#555555", color: "#ffffff" }
+  ];
+
+  const ready =
+    !error &&
+    data?.length === 4 &&
+    data.every(team =>
+      team.is_finalized === true &&
+      team.final_placement !== null &&
+      team.tie_pending === false
+    ) &&
+    new Set(data.map(team => team.final_placement)).size === 4;
+
+  teams.forEach(team => {
+    const el = $("rank-" + teamKey(team));
+    if (!el) return;
+
+    const official = ready
+      ? data.find(row => row.team_id === team.id)
+      : null;
+
+    if (!official) {
+      el.style.display = "none";
+      return;
+    }
+
+    const rank = official.final_placement;
+
+    el.textContent = ordinal[rank - 1] + " PLACE";
+    el.style.background = colors[rank - 1].background;
+    el.style.color = colors[rank - 1].color;
+    el.style.display = "inline-block";
+  });
+}
 
   async function loadJudgeSheet() {
     try {
@@ -578,6 +607,7 @@ function updateTotals() {
       });
 
       renderJudgeCards();
+      await loadOfficialJudgeRanks();
 
       $("submissionStatus").textContent = isSubmitted
         ? "SUBMITTED AND LOCKED" +
