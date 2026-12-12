@@ -1420,6 +1420,7 @@ function renderWinnerIfFinal(published, standings, snapshots) {
   championReady = false;
   winnerBox.style.display = "none";
   winnerName.textContent = "";
+  winnerBox.style.backgroundImage = "none";
   applyMonitorDisplayMode();
 
   if (!CATEGORIES.every(category => published.has(category))) {
@@ -1447,6 +1448,26 @@ function renderWinnerIfFinal(published, standings, snapshots) {
     );
 
   if (!rankedTeams.length) return;
+
+  const champion = rankedTeams[0].team.toUpperCase().trim();
+
+  const championImages = {
+    ICONS: "team_icons.png",
+    LEGENDS: "team_legends.png",
+    ROYALS: "team_royals.png",
+    SUPERSTARS: "team_superstars.png"
+  };
+
+  const image = championImages[champion];
+
+  if (image) {
+    winnerBox.style.backgroundImage =
+      `linear-gradient(rgba(0,0,0,0.40), rgba(0,0,0,0.40)), url("https://raw.githubusercontent.com/rhyxie/rma/main/the-showdown/images/${image}")`;
+
+    winnerBox.style.backgroundSize = "cover";
+    winnerBox.style.backgroundPosition = "center";
+    winnerBox.style.backgroundRepeat = "no-repeat";
+  }
 
   winnerName.innerHTML =
     `<span class="team-word">Team</span> ${rankedTeams[0].team}`;
